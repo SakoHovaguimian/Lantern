@@ -4,13 +4,13 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-The current source includes [child lookup by ID](#look-up-a-child-by-id) and [snake_case ID fields](#request-and-trace-ids). To try them before the next release, run `npm ci`, `npm run build` and `npm run dev:logs` in this checkout. The screenshots below show the earlier field names from the released version.
-
-Use Node.js 22.12 or later. Run this command in your project to install or upgrade to [Obelisk Logger 1.1.0](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.0). npm downloads the prebuilt package from GitHub.
+Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.1](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.1) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.0/obelisk-logger-1.1.0.tgz
+npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.1/obelisk-logger-1.1.1.tgz
 ```
+
+**Upgrading to 1.1.1** requires [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
 Run `npx obelisk-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
 
@@ -37,7 +37,7 @@ Run `npx obelisk-logs` after installing the package and open [the local playgrou
 | --- | --- |
 | Compare five calls with the original Hono Template | `npx obelisk-logs --terminal --scene=compare --format=pretty --layout=hono` |
 | Compare both layouts with the same HTTP traffic | `npx obelisk-logs --terminal --scene=requests --format=pretty --layout=hono --layout=dense` |
-| Follow two uploads across services in this checkout | `node dist/cli/index.js --terminal --scene=context --format=json` |
+| Follow two uploads across services | `npx obelisk-logs --terminal --scene=context --format=json` |
 | Print the catalog | `npx obelisk-logs --terminal --level=trace` |
 | Compare six themes and four formats for each example | `npx obelisk-logs --all --scene=all --level=trace` |
 | Cross two widths with both icon settings | `npx obelisk-logs --terminal --scene=everyday --width=42 --width=80 --icons=true --icons=false` |
@@ -85,20 +85,22 @@ Pass an Error object as a separate argument to keep its code, metadata, cause, a
 | `assert(condition, ...messages)` | Prints at error severity only when the condition is falsy. |
 | `level`, `isEnabled(level)`, `lazy(level, build)` | Thresholds are `trace`, `debug` (default), `info`, `warn`, `error`, `fatal`, `silent`. Log, success and printing commands use info severity. Lazy builders run after filtering and sampling. |
 | `child(fields)`, `withContext(fields, run)` | Child fields override parent fields. Async context follows work started inside the callback and takes precedence on collisions. Children share destinations and flushing. |
-| [`registerChild(ids)`, `getChild(field, id)`, `removeChild(field, id)`](#look-up-a-child-by-id) | Find an operation by any of its registered IDs from services sharing a Node logger. |
+| [`registerChild(ids, options?)`, `getChild(field, id)`, `removeChild(field, id)`](#look-up-a-child-by-id) | Find an operation by any registered ID from services sharing a Node logger. Set `ttlMs` or `signal` for automatic cleanup. |
+| [`withRegisteredChild(ids, run)`](#follow-a-media-upload) | Register a child for the callback and release its IDs on success or failure. Returns a promise for the callback result. |
 | `sampleRate`, `collapseRepeats` | A rate from 0 to 1 samples below warn. Repeat collapsing summarizes consecutive matching events on the next different event or flush. Fatal events always print if enabled. |
 | `request(record)` | Uses [RequestLog](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/requestLog.ts). The badge reflects HTTP status. The bar reflects elapsed time. |
 | `flush()` | Await pending writes, repeat summaries and transport flush hooks before explicit shutdown. |
 
 ## Choosing context
 
-Create one root logger per application. The Node logger offers three ways to attach fields.
+Create one root logger per application. Choose a lifetime for each set of fields.
 
 | When you need to… | Use | Lifetime |
 | --- | --- | --- |
 | Identify the service that wrote a log | `appLogger.child({ service: 'MediaRepo' })` | As long as you use that child |
 | Follow a request through awaited calls | `appLogger.withContext({ request_id }, run)` | The callback and async work it starts |
-| Find an upload from an independent callback that only has its ID | `appLogger.registerChild({ media_id })` and `getChild('media_id', media_id)` | Until `removeChild` releases the registration |
+| Look up an ID while a job runs | `await appLogger.withRegisteredChild({ media_id }, run)` | Until the callback completes or fails |
+| Find an upload from a separate callback | `appLogger.registerChild({ media_id }, { ttlMs: 60_000, signal })` | Until removal, expiry or cancellation, whichever comes first |
 
 For a controller that simply awaits a service and repository, use `withContext`. Each layer can log through its own child without looking anything up. Use the registry when the same operation also needs to be found by ID outside that async chain.
 
@@ -122,9 +124,9 @@ new Orders(log).saved(42)
 
 ### Request and trace IDs
 
-**Upgrading from 1.1.0** requires changing the ID fields in manual `log.request()` calls and JSON consumers to `request_id` and optional `error_id`. Use the same spelling for custom fields in registration, lookup, removal and redaction rules. The logger preserves the keys you supply.
+Manual `log.request()` calls require a string `request_id` and accept an optional string `error_id`. The logger preserves custom field names, so use the same spelling for registration, lookup, removal and redaction rules.
 
-The Node logger no longer generates a trace ID at construction. In Node or the browser, pass an existing trace ID to `child({ trace_id })`. In Node you can also use `withContext({ trace_id }, run)`. JSON consumers should read `context.trace_id`. The `trace()` severity is unchanged.
+Supply a trace ID as a context field. Use `child({ trace_id })` in Node or the browser, or `withContext({ trace_id }, run)` in Node. JSON events carry the ID in `context.trace_id`. The `trace()` method writes a message at trace severity.
 
 ```ts
 import { log } from 'obelisk-logger'
@@ -149,14 +151,21 @@ import { createLogger } from 'obelisk-logger'
 const appLogger = createLogger({ format: 'json' })
 const storage = appLogger.child({ service: 'Storage' })
 
-// Register once when the upload starts.
-const upload = appLogger.registerChild({ trace_id: 'tr_A', request_id: 'req_91', media_id: 42 })
+// The timeout releases the IDs even if the callback never arrives.
+const job = new AbortController()
+const upload = appLogger.registerChild(
+    { trace_id: 'tr_A', request_id: 'req_91', media_id: 42 },
+    { ttlMs: 60_000, signal: job.signal },
+)
 upload.info('Upload queued')
 
 // A later callback only receives the media ID.
 function onStored(media_id: number) {
     const logger = storage.getChild('media_id', media_id)
-    if (!logger) return
+    if (!logger) {
+        storage.warn('Upload registration unavailable', { media_id })
+        return
+    }
 
     try {
         logger.success('Original stored')
@@ -174,7 +183,19 @@ The Storage event contains `service: "Storage"` alongside all three IDs. In a `L
 
 - **Choose unique keys.** IDs can be nonblank strings or finite numbers. The number `42` and string `"42"` are distinct. If several uploads share a request, register each by its unique media ID and leave the shared request ID in `withContext`. Avoid using an untrusted request header as a unique key.
 - **Keep the right context.** Each root has its own index. Only the supplied IDs are indexed. The calling service keeps its fields, and async fields are read at log time. Empty, invalid, duplicate or conflicting registrations throw before any key is added. If an ID is missing or any registered ID conflicts with the caller's fields or active context, lookup returns `undefined` and removal returns `false`.
-- **Clean up.** Registrations stay in memory until removed. Remove by any one ID when work finishes, fails or is cancelled. A successful removal releases all aliases and returns `true`. Across workers, replicas or restarts, carry the IDs in the job or request and recreate context at the destination.
+
+### Automatic cleanup
+
+Use `withRegisteredChild` when you can await the whole operation. It releases every registered ID on return, throw or rejection. Only the callback's own registration is removed if an ID gets reused. The callback receives the child logger. Other services can use `getChild` while the callback runs.
+
+For independent callbacks, `registerChild` accepts two optional settings. You can combine them.
+
+- **Timeout** — `ttlMs` is a whole number from 1 to 2,147,483,647 milliseconds. The timeout starts at registration. Lookups never extend it and the timer won't keep Node running.
+- **Cancellation** — pass an `AbortSignal` as `signal`. In the example above, `job.abort()` releases the IDs immediately. An already aborted signal rejects registration before any IDs are stored.
+
+Call `removeChild` on completion to release all IDs early. It returns `true` once and cancels the timer and abort listener. Without either option, an explicit registration stays in memory until removed. Cleanup only affects lookup. It leaves existing logger references usable and does not cancel the work itself.
+
+Registrations belong to one logger root in one process. Across workers, replicas or restarts, carry the IDs in the job or request and recreate context at the destination.
 
 ### Follow a media upload
 
@@ -192,19 +213,17 @@ const records = new Map()
 
 async function uploadMedia(file) {
     const media_id = randomUUID()
-    const upload = controller.registerChild({ media_id })
-
-    try {
-        upload.info('Upload started')
-        const media = await storeMedia(media_id, file)
-        upload.success('Upload complete')
-        return media
-    } catch (error) {
-        upload.error('Upload failed', error)
-        throw error
-    } finally {
-        controller.removeChild('media_id', media_id)
-    }
+    return controller.withRegisteredChild({ media_id }, async upload => {
+        try {
+            upload.info('Upload started')
+            const media = await storeMedia(media_id, file)
+            upload.success('Upload complete')
+            return media
+        } catch (error) {
+            upload.error('Upload failed', error)
+            throw error
+        }
+    })
 }
 
 async function storeMedia(media_id, file) {
@@ -226,9 +245,9 @@ const file = new File(['Sample upload'], 'example.txt')
 await appLogger.withContext({ request_id: 'req_91' }, () => uploadMedia(file))
 ```
 
-All four events share `request_id` and `media_id`. The service name changes at each step. The controller awaits the work before its `finally` block runs, so the registration is available through the database write and released even if reading the file fails.
+All four events share `request_id` and `media_id`. The service name changes at each step. The controller awaits the database write inside `withRegisteredChild`. The registration is released even if reading the file fails.
 
-If a separate callback finishes the upload after the HTTP response, move cleanup to the operation's completion, failure and cancellation handlers. A lookup restores the registered fields. It does not restore a previous request's async context.
+If a separate callback finishes the upload after the HTTP response, use [an explicit registration](#look-up-a-child-by-id) and include every ID the callback needs. A lookup restores the registered fields. It does not restore a previous request's async context.
 
 ## Printing and timing
 
@@ -320,27 +339,26 @@ const logger = createLogger({
 ```
 
 - `icons`, `ascii`, `width` and `live` control display. Set `latency.width` to zero for elapsed time alone. Units are `ms`, `s` and `auto`. Only the bar saturates at `maxMs`.
-- `timestamps` defaults to UTC time in text and ISO timestamps in JSON. Set `clock` to a function returning a Date to reproduce output. Existing `useIcons` settings remain supported.
+- `timestamps` defaults to UTC time in text and ISO timestamps in JSON. Set `clock` to a function returning a Date to reproduce output.
 - [Value options](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logValueOptions.ts) default to 6 nested levels, 30 array entries, 50 fields, 1,024 characters per string and 5 stack locations. The sanitizer bounds total work, masks common credentials and handles cycles, dates, bigint, maps, sets and binary buffers. A bare redaction key matches at any depth. Paths and wildcards are relative to each argument, including each HTTP payload.
 - `values.excludeFrames` adds stack location filters. Opt into `values.codeFrame` in local development for a short excerpt from project JS or TS files under `src/`. Use source maps with `tsx` or Node's `--enable-source-maps`. Terminals with file-link support can open the reported file, line and column.
 - Free text, path segments, stack frames and source code may contain sensitive data. Review fields before logging. The Hono adapter only uses validated JSON, query data and response objects supplied via `ContextLogResponseKey` when enabled. It never consumes request or response streams for logging.
 
 ## Environment variables
 
-These variables are a suggested mapping for applications such as the Obelisk API. **Parse the settings at startup and pass the options to `createLogger`.** The package does not load `.env` or automatically apply `LOG_*` or `VERBOSE_LOGGING`.
+These variables are a suggested mapping for applications such as the Obelisk API. **Parse the settings at startup and pass the options to `createLogger`.** The package does not load `.env` or automatically apply `LOG_*`.
 
 The tables show the recommended development values and the corresponding options. Omitting all options gives the same behavior except for `values.redact`. The example adds three rules to the built-in credential masking. For production, use `LOG_FORMAT=json` and `LOG_LEVEL=info`, with HTTP payloads and source excerpts off.
 
 When mapping the variables, convert numbers and lowercase booleans to their native types. Split field lists on commas and trim the entries. Omit blank settings and omit display overrides set to `auto`. Keep `latency.unit` as a string, including `auto`.
 
 <details>
-<summary>Copy all 30 recommended settings for development</summary>
+<summary>Copy the recommended settings for development</summary>
 
 ```dotenv
 LOG_FORMAT=compact
 LOG_LEVEL=debug
 LOG_NAME=
-VERBOSE_LOGGING=false
 LOG_SAMPLE_RATE=1
 LOG_COLLAPSE_REPEATS=false
 
@@ -382,7 +400,6 @@ LOG_FILE_KEEP=3
 | `LOG_FORMAT` | `compact` | `format` | `compact` for short lines, `pretty` for trees, `plain` for ASCII or `json` for one event per line. |
 | `LOG_LEVEL` | `debug` | `level` | Minimum severity. Choose `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent`. |
 | `LOG_NAME` | Leave blank | `name` | Optional prefix, such as `API`. Leave blank to show only the service name when present. |
-| `VERBOSE_LOGGING` | `false` | `verbose` | Selects `pretty` only when `LOG_FORMAT` is unset. |
 | `LOG_SAMPLE_RATE` | `1` | `sampleRate` | Fraction of events below `warn` to keep, from `0` to `1`. Use `0.1` for about 10%. |
 | `LOG_COLLAPSE_REPEATS` | `false` | `collapseRepeats` | Summarize consecutive duplicates on the next different event or flush. |
 
@@ -436,9 +453,21 @@ Pass the path and the two rotation options to [`fileTransport`](#destinations-an
 | `LOG_FILE_MAX_BYTES` | `10485760` | `maxBytes` | Rotate the file at this size in bytes. The default is 10 MiB. Use a positive integer. |
 | `LOG_FILE_KEEP` | `3` | `keep` | Number of rotated backups to keep, from 1 to 100. |
 
+## Logging failures
+
+Node and browser loggers reject unknown top-level options, invalid levels and invalid formats at construction. Check configuration at startup, including options passed through object spreads.
+
+In Node, a malformed HTTP record is skipped and reported. For example, omitting the required request ID produces this diagnostic on stderr.
+
+```text
+[obelisk-logger] request() requires a string request_id
+```
+
+Set `onError` to receive the original error for invalid records, rendering failures and failed writes or transport flushes. Use a separate destination for these errors. When the callback is missing, throws or rejects, the logger writes a short diagnostic to stderr without the raw payload or exception text. Later events still run. Level filters and sampling apply before the record is built.
+
 ## Destinations and adapters
 
-Warnings and higher severities go to stderr. Other events go to stdout. Supply `write(text, stream)` to redirect formatted output. Each [transport](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logTransport.ts) receives a sanitized [event](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logEvent.ts) separately. Use `onError` to report writer or transport failures through a separate channel.
+Warnings and higher severities go to stderr. Other events go to stdout. Supply `write(text, stream)` to redirect formatted output. Each [transport](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logTransport.ts) receives a sanitized [event](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logEvent.ts) separately.
 
 ```ts
 import { createLogger } from 'obelisk-logger'
@@ -451,7 +480,7 @@ const logger = createLogger({
         fileTransport('./api.log', { maxBytes: 10485760, keep: 3 }),
         openTelemetryTransport(telemetryLogger),
     ],
-    onError: error => console.error('Log destination failed', error),
+    onError: error => console.error('Logging failed', error),
 })
 
 logger.info('Worker started')

@@ -123,29 +123,35 @@ function levels(log: Logger) {
 
 }
 
-function context(log: Logger) {
+async function context(log: Logger) {
 
     const media = log.child({ service: 'Media' })
     const storage = log.child({ service: 'Storage' })
 
-    media.registerChild({ request_id: 'req_91', trace_id: 'tr_A', media_id: 42 }).info('Upload queued')
-    media.registerChild({ request_id: 'req_92', trace_id: 'tr_B', media_id: 43 }).info('Upload queued')
+    const first = { request_id: 'req_91', trace_id: 'tr_A', media_id: 42 }
+    const second = { request_id: 'req_92', trace_id: 'tr_B', media_id: 43 }
 
-    try {
+    await media.withRegisteredChild(first, upload => {
 
-        // The second upload finishes first. Both services can find it using different IDs.
+        upload.info('Upload queued')
+        // An independent callback owns the second upload. Expire it if the callback never arrives.
+        media.registerChild(second, { ttlMs: 60_000 }).info('Upload queued')
+
+        try {
+            log.withContext({ worker: 'west' }, () => {
+                storage.getChild('media_id', 43)?.success('Original stored')
+            })
+            media.getChild('request_id', 'req_92')?.success('Upload complete')
+        } finally {
+            media.removeChild('media_id', 43)
+        }
+
         log.withContext({ worker: 'west' }, () => {
-            storage.getChild('media_id', 43)?.success('Original stored')
             storage.getChild('trace_id', 'tr_A')?.success('Original stored')
         })
+        upload.success('Upload complete')
 
-        media.getChild('request_id', 'req_92')?.success('Upload complete')
-        media.getChild('request_id', 'req_91')?.success('Upload complete')
-
-    } finally {
-        log.removeChild('media_id', 42)
-        log.removeChild('media_id', 43)
-    }
+    })
 
 }
 

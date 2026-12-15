@@ -248,7 +248,7 @@ export class LogStyle {
     }
 
     // **************************************
-    // MARK: - VERBOSE TREE
+    // MARK: - PRETTY TREE
     // **************************************
 
     tree(

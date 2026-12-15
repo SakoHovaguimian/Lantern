@@ -10,7 +10,6 @@ export function resolveLayout(format: LogOutputFormat, layout?: LogLayout): LogL
         return 'dense'
     }
 
-    // Keep inline object fields for existing compact callers.
     return layout ?? (format === 'pretty' ? 'hono' : 'dense')
 
 }

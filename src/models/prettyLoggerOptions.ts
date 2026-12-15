@@ -8,9 +8,7 @@ export interface PrettyLoggerOptions extends LogStyleOptions {
     name?: string
     level?: LogThreshold
     format?: LogOutputFormat
-    verbose?: boolean
     timestamps?: boolean
-    useIcons?: boolean
     payloads?: boolean
     values?: LogValueOptions
     sampleRate?: number

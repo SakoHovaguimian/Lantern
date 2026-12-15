@@ -2,14 +2,15 @@ import { LogActivity } from './logActivity.js'
 import { httpLevel } from './logFormat.js'
 import { LogOutput } from './logOutput.js'
 import { cleanText, sanitize } from './logValues.js'
+import type { ChildIdentifiers } from './models/childIdentifiers.js'
+import type { ChildRegistrationOptions } from './models/childRegistrationOptions.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { PrettyLoggerOptions } from './models/prettyLoggerOptions.js'
 import type { RegisteredChild } from './models/registeredChild.js'
 import type { RequestLog } from './models/requestLog.js'
 import type { TableOptions } from './models/tableOptions.js'
+import { validateRequest } from './validateRequest.js'
 import type { WidgetKind } from './widgets.js'
-
-export type { RequestLog } from './models/requestLog.js'
 
 export class PrettyLogger {
 
@@ -49,8 +50,35 @@ export class PrettyLogger {
     // MARK: - REGISTER CHILD
     // **************************************
 
-    /** Index a child under each ID until removeChild is called. Duplicate IDs throw. */
-    registerChild(identifiers: Record<string, string | number>): PrettyLogger {
+    /** Index a child until removal, expiry or cancellation. Duplicate IDs throw. */
+    registerChild(
+        identifiers: ChildIdentifiers,
+        options?: ChildRegistrationOptions
+    ): PrettyLogger {
+        return this.register(identifiers, options).logger
+    }
+
+    /** Keep the IDs available until the callback returns, resolves or rejects. */
+    async withRegisteredChild<T>(
+        identifiers: ChildIdentifiers,
+        run: (child: PrettyLogger) => T | Promise<T>
+    ): Promise<T> {
+
+        const registration = this.register(identifiers)
+
+        try {
+            return await run(registration.logger)
+        } finally {
+            // Remove only this registration, even if the callback reused an ID.
+            this.output.children.remove(registration)
+        }
+
+    }
+
+    private register(
+        identifiers: ChildIdentifiers,
+        options?: ChildRegistrationOptions
+    ): RegisteredChild {
 
         const ids = { ...identifiers }
 
@@ -58,10 +86,10 @@ export class PrettyLogger {
             throw new Error('Child identifiers conflict with the current logger or async context')
         }
 
-        const logger = this.child(ids)
-        this.output.children.register({ logger, ids })
+        const registration = { logger: this.child(ids), ids }
+        this.output.children.register(registration, options)
 
-        return logger
+        return registration
 
     }
 
@@ -100,7 +128,7 @@ export class PrettyLogger {
 
     }
 
-    private hasConflictingIds(ids: RegisteredChild['ids']): boolean {
+    private hasConflictingIds(ids: ChildIdentifiers): boolean {
 
         const scope = this.output.context.getStore()
 
@@ -240,7 +268,9 @@ export class PrettyLogger {
 
         const options = this.output.options
 
-        this.output.emit(httpLevel(request.status), this.bindings, () => {
+        this.output.emit(httpLevel(request?.status), this.bindings, () => {
+
+            validateRequest(request)
 
             const record: RequestLog = {
                 method: cleanText(request.method),

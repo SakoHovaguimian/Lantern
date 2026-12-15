@@ -24,11 +24,11 @@ export function sanitize(
 
 function inspectValue(
     value: unknown,
-    verbose: boolean
+    multiline: boolean
 ): string {
 
     const formatted = inspect(value, {
-        breakLength: verbose ? 76 : Infinity,
+        breakLength: multiline ? 76 : Infinity,
         compact: true,
         customInspect: false,
         depth: null,
@@ -164,7 +164,7 @@ export function errorFields(value: unknown): [string, string][] {
 
 export function formatValue(
     value: unknown,
-    verbose = true
+    multiline = true
 ): string {
 
     if (typeof value === 'string') {
@@ -173,7 +173,7 @@ export function formatValue(
 
     if (isSanitizedError(value)) {
 
-        if (!verbose) {
+        if (!multiline) {
             return compactError(value)
         }
 
@@ -182,13 +182,13 @@ export function formatValue(
 
     }
 
-    if (!verbose && value && typeof value === 'object' && !Array.isArray(value)) {
+    if (!multiline && value && typeof value === 'object' && !Array.isArray(value)) {
 
         const pairs = Object.entries(value).map(([key, item]) => `${compactField(key)}=${compactField(item)}`)
         return pairs.join('  ') || '{}'
 
     }
 
-    return inspectValue(value, verbose)
+    return inspectValue(value, multiline)
 
 }

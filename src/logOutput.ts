@@ -10,6 +10,8 @@ import type { LogLevel } from './models/logLevel.js'
 import type { LogOutputFormat } from './models/logOutputFormat.js'
 import { severity } from './models/logThreshold.js'
 import type { PrettyLoggerOptions } from './models/prettyLoggerOptions.js'
+import { validateOptions } from './validateOptions.js'
+import { InvalidRequestError } from './validateRequest.js'
 
 export class LogOutput {
 
@@ -25,11 +27,14 @@ export class LogOutput {
     private lastKey?: string
     private repeats = 0
     private activeLine?: symbol
+    private reporting = false
 
     constructor(options: PrettyLoggerOptions) {
 
+        validateOptions(options, 'node')
+
         this.options = options
-        this.format = options.format ?? (options.verbose ? 'pretty' : 'compact')
+        this.format = options.format ?? 'compact'
         this.layout = resolveLayout(this.format, options.layout)
 
         const canAnimate = this.format === 'compact' || this.format === 'pretty'
@@ -67,7 +72,7 @@ export class LogOutput {
             layout: this.layout,
             width,
             ascii: plain || this.options.ascii,
-            icons: plain ? false : this.options.icons ?? this.options.useIcons,
+            icons: plain ? false : this.options.icons,
             colors: !plain && (this.options.colors ?? autoColor),
         })
 
@@ -132,7 +137,7 @@ export class LogOutput {
             this.deliver(event)
 
         } catch (error) {
-            this.report(error)
+            this.report(error, error instanceof InvalidRequestError ? error.message : 'Failed to build or render a log event')
         }
 
     }
@@ -189,7 +194,7 @@ export class LogOutput {
             try {
                 await transport.flush?.()
             } catch (error) {
-                this.report(error)
+                this.report(error, 'Failed to flush a log transport')
             }
 
         }
@@ -299,14 +304,14 @@ export class LogOutput {
 
             if (result) {
 
-                const pending = Promise.resolve(result).catch((error) => this.report(error))
+                const pending = Promise.resolve(result).catch(error => this.report(error, 'Failed to write a log event'))
                 this.pending.add(pending)
                 void pending.finally(() => this.pending.delete(pending))
 
             }
 
         } catch (error) {
-            this.report(error)
+            this.report(error, 'Failed to write a log event')
         }
 
     }
@@ -315,12 +320,32 @@ export class LogOutput {
     // MARK: - REPORT
     // **************************************
 
-    private report(error: unknown): void {
+    private report(error: unknown, message: string): void {
 
+        // Bypass the failing logger. Arbitrary errors may contain raw payloads or credentials.
+        const fallback = () => {
+            try {
+                process.stderr.write(`[obelisk-logger] ${message}\n`)
+            } catch {
+                // Even a closed diagnostic stream must not interrupt the application.
+            }
+        }
+
+        if (!this.options.onError || this.reporting) {
+            fallback()
+            return
+        }
+
+        this.reporting = true
         try {
-            this.options.onError?.(error)
+            const result: unknown = this.options.onError(error)
+            if (result) {
+                void Promise.resolve(result).catch(fallback)
+            }
         } catch {
-            // An unavailable destination must not interrupt the calling application.
+            fallback()
+        } finally {
+            this.reporting = false
         }
 
     }

@@ -5,6 +5,7 @@ import { severity } from '../models/logThreshold.js'
 import type { TableOptions } from '../models/tableOptions.js'
 import { themePalette } from '../models/themePalette.js'
 import { cleanText, sanitize } from '../sanitize.js'
+import { validateOptions } from '../validateOptions.js'
 
 export type { BrowserLogger } from '../models/browserLogger.js'
 export type { BrowserLoggerOptions } from '../models/browserLoggerOptions.js'
@@ -36,6 +37,8 @@ function consoleMethod(level: LogLevel) {
 // **************************************
 
 export function createBrowserLogger(options: BrowserLoggerOptions = {}): BrowserLogger {
+
+    validateOptions(options, 'browser')
 
     const output = options.console ?? console
     const format = options.format ?? 'compact'
