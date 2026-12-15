@@ -4,11 +4,13 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-Install the [1.0.0 release](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.0.0) with Node.js 22.12 or later. npm downloads the prebuilt package directly from GitHub. The npm registry release is pending.
+Use Node.js 22.12 or later. Run this command in your project to install or upgrade to [Obelisk Logger 1.1.0](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.0). npm downloads the prebuilt package from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.0.0/obelisk-logger-1.0.0.tgz
+npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.0/obelisk-logger-1.1.0.tgz
 ```
+
+Run `npx obelisk-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
 
 ```ts
 import { log } from 'obelisk-logger'
