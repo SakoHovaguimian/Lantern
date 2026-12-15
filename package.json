@@ -1,6 +1,6 @@
 {
     "name": "obelisk-logger",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "description": "Readable terminal logs, HTTP tracing, structured JSON, tables and live tasks with an interactive playground.",
     "type": "module",
     "license": "MIT",

@@ -39,10 +39,12 @@
                     </div>
                     <table aria-label="Context during a media upload" aria-live="polite">
                         <tbody>
-                            <tr><th>MediaController</th><td>getContext()</td><td id="snapshot"></td></tr>
+                            <tr><th>MediaController</th><td colspan="2" class="contextWrites">setContext({ operation: 'upload_media' })<span id="traceWrite"></span></td></tr>
+                            <tr><th>After setup</th><td>getContext()</td><td id="snapshot"></td></tr>
                             <tr><th>MediaService</th><td>getContextValue('trace_id')</td><td id="traceValue"></td></tr>
                             <tr><th>MediaRepo</th><td>hasContext('trace_id')</td><td id="tracePresent"></td></tr>
-                            <tr><th>After return</th><td>hasContext('trace_id')</td><td id="traceEnded"></td></tr>
+                            <tr><th>Cleanup</th><td>removeContextValue('trace_id')<br>removeContextValue('operation')</td><td><span id="traceRemoved"></span><br><span id="operationRemoved"></span></td></tr>
+                            <tr><th>After cleanup</th><td>getContext()</td><td id="remainingContext"></td></tr>
                         </tbody>
                     </table>
                 </div>

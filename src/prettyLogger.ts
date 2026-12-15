@@ -159,7 +159,9 @@ export class PrettyLogger {
         run: () => T
     ): T {
 
-        const scope = { ...this.output.context.getStore(), ...fields }
+        // Use a fresh dictionary so arbitrary field names are safe to assign and nested writes stay local.
+        const scope: Record<string, unknown> = Object.create(null)
+        Object.assign(scope, this.output.context.getStore(), fields)
         return this.output.context.run(scope, run)
 
     }
@@ -181,6 +183,38 @@ export class PrettyLogger {
     /** Check for a field by name, or for any fields when no name is supplied. */
     hasContext(key?: string): boolean {
         return hasContext(key, this.bindings, this.output.context.getStore())
+    }
+
+    // **************************************
+    // MARK: - UPDATE CONTEXT
+    // **************************************
+
+    /** Merge fields into the active async scope. Throws outside a scope. */
+    setContext(fields: LogContext): void {
+        Object.assign(this.requireScope('setContext'), fields)
+    }
+
+    /** Set one field for all loggers sharing this async scope. Throws outside a scope. */
+    setContextValue(key: string, value: unknown): void {
+        this.requireScope('setContextValue')[key] = value
+    }
+
+    /** Delete a scoped field and return whether it existed. Throws outside a scope. */
+    removeContextValue(key: string): boolean {
+        const scope = this.requireScope('removeContextValue')
+        return Object.hasOwn(scope, key) && delete scope[key]
+    }
+
+    private requireScope(method: string): Record<string, unknown> {
+
+        const scope = this.output.context.getStore()
+
+        if (!scope) {
+            throw new Error(`${method}() requires an active async scope. Use withContext() or request middleware on the same root logger.`)
+        }
+
+        return scope
+
     }
 
     // **************************************

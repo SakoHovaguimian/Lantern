@@ -40,22 +40,33 @@ export async function mediaUpload(log: PrettyLogger, traced = true) {
 
     async function uploadMedia(file: File) {
 
-        const fields = traced ? { operation: 'upload_media', trace_id: 'tr_A' } : { operation: 'upload_media' }
+        controller.setContext({ operation: 'upload_media' })
 
-        await controller.withContext(fields, async () => {
+        try {
+
+            if (traced) {
+                controller.setContextValue('trace_id', 'tr_A')
+            }
+
             reads.context = controller.getContext()
             controller.info('Upload started')
             await storeMedia(file)
             controller.success('Upload complete')
-        })
 
-        reads.after = controller.hasContext('trace_id')
-        controller.info('Back in request scope')
+        } finally {
+            reads.removed = controller.removeContextValue('trace_id')
+            reads.operationRemoved = controller.removeContextValue('operation')
+        }
 
     }
 
-    // In Obelisk, honoLogger supplies this outer scope.
-    await log.withContext({ request_id: 'req_91' }, () => uploadMedia(new File(['Sample upload'], 'example.txt')))
+    // In Obelisk, honoLogger establishes this scope before the controller runs.
+    await log.withContext({ request_id: 'req_91' }, async () => {
+        await uploadMedia(new File(['Sample upload'], 'example.txt'))
+        reads.after = controller.getContext()
+        controller.info('Request ready for response')
+    })
+
     return reads
 
 }

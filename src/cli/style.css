@@ -113,7 +113,9 @@ nav button[aria-pressed="true"] { color: var(--accent); border-color: var(--acce
 #contextHint th, #contextHint td { vertical-align: top; padding: 3px 14px 3px 0; white-space: nowrap; }
 #contextHint td { font-family: var(--mono); }
 #contextHint td:last-child { width: 100%; color: var(--accent); overflow-wrap: anywhere; white-space: normal; padding-right: 0; }
-#contextHint:not([hidden]) ~ #screen { height: clamp(305px, calc(100dvh - 480px), 820px); }
+#contextHint td.contextWrites { color: var(--text); width: auto; }
+#traceWrite { display: block; }
+#contextHint:not([hidden]) ~ #screen { height: clamp(305px, calc(100dvh - 560px), 820px); }
 #match.identical { color: var(--accent); }
 
 #screen {

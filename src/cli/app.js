@@ -215,11 +215,17 @@ function render({ sections, options, palette: defaults }) {
     const records = []
 
     if (scene === 'context') {
-        const { context, trace_id, measure, after } = sections[0].reads
-        document.querySelector('#snapshot').textContent = JSON.stringify(context, null, 2).replace(/\n\s*/g, ' ')
+        const { context, trace_id, measure, removed, operationRemoved, after } = sections[0].reads
+        const snapshot = fields => JSON.stringify(fields, null, 2).replace(/\n\s*/g, ' ')
+        document.querySelector('#traceWrite').textContent = context.trace_id
+            ? `setContextValue('trace_id', '${context.trace_id}')`
+            : ''
+        document.querySelector('#snapshot').textContent = snapshot(context)
         document.querySelector('#traceValue').textContent = JSON.stringify(trace_id) ?? 'undefined'
         document.querySelector('#tracePresent').textContent = String(measure)
-        document.querySelector('#traceEnded').textContent = String(after)
+        document.querySelector('#traceRemoved').textContent = String(removed)
+        document.querySelector('#operationRemoved').textContent = String(operationRemoved)
+        document.querySelector('#remainingContext').textContent = snapshot(after)
     }
 
     for (const { name, output } of sections) {

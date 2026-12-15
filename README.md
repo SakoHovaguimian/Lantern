@@ -4,13 +4,13 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.2](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.2) directly from GitHub.
+Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.3](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.3) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.2/obelisk-logger-1.1.2.tgz
+npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.3/obelisk-logger-1.1.3.tgz
 ```
 
-**New in 1.1.2** — [read the active context](#read-the-active-context) from any service logger. Try the [media upload walkthrough](#follow-a-media-upload) with tracing on and off.
+**New in 1.1.3** — [update an active request scope](#update-the-active-context) directly from a Node logger. The [media upload walkthrough](#follow-a-media-upload) shows how to start a trace in the controller, read it in the service and repository, then remove it before the response.
 
 Upgrading from 1.1.0 or earlier requires [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
@@ -90,6 +90,7 @@ Pass an Error object as a separate argument to keep its code, metadata, cause, a
 | `level`, `isEnabled(level)`, `lazy(level, build)` | Thresholds are `trace`, `debug` (default), `info`, `warn`, `error`, `fatal`, `silent`. Log, success and printing commands use info severity. Lazy builders run after filtering and sampling. |
 | `child(fields)`, `withContext(fields, run)` | Child fields override parent fields. Async context follows work started inside the callback and takes precedence on collisions. Children share destinations and flushing. |
 | [`getContext()`, `getContextValue(key)`, `hasContext(key?)`](#read-the-active-context) | Read the fields available to this logger at the point of the call. |
+| [`setContext(fields)`, `setContextValue(key, value)`, `removeContextValue(key)`](#update-the-active-context) | Update the active Node async scope. All three throw outside a scope. |
 | [`registerChild(ids, options?)`, `getChild(field, id)`, `removeChild(field, id)`](#look-up-a-child-by-id) | Find an operation by any registered ID from services sharing a Node logger. Set `ttlMs` or `signal` for automatic cleanup. |
 | [`withRegisteredChild(ids, run)`](#automatic-cleanup) | Register a child for the callback and release its IDs on success or failure. Returns a promise for the callback result. |
 | `sampleRate`, `collapseRepeats` | A rate from 0 to 1 samples below warn. Repeat collapsing summarizes consecutive matching events on the next different event or flush. Fatal events always print if enabled. |
@@ -104,10 +105,11 @@ Create one root logger per application. Choose a lifetime for each set of fields
 | --- | --- | --- |
 | Identify the service that wrote a log | `appLogger.child({ service: 'MediaRepo' })` | As long as you use that child |
 | Follow a request through awaited calls | `appLogger.withContext({ request_id }, run)` | The callback and async work it starts |
+| Add a trace to a request already scoped by middleware | `controller.setContextValue('trace_id', randomUUID())` | Until removal, replacement or the end of that scope |
 | Look up an ID while a job runs | `await appLogger.withRegisteredChild({ media_id }, run)` | Until the callback completes or fails |
 | Find an upload from a separate callback | `appLogger.registerChild({ media_id }, { ttlMs: 60_000, signal })` | Until removal, expiry or cancellation, whichever comes first |
 
-For a controller that simply awaits a service and repository, use `withContext`. Each layer can log through its own child without looking anything up. Use the registry when the same operation also needs to be found by ID outside that async chain.
+For a controller that awaits a service and repository, share one request scope. Each layer can log through its own child. Use a nested `withContext` for isolated work and the registry for lookups by ID from an independent callback.
 
 ### Service context
 
@@ -131,7 +133,7 @@ new Orders(log).saved(42)
 
 Manual `log.request()` calls require a string `request_id` and accept an optional string `error_id`. The logger preserves custom field names, so use the same spelling for registration, lookup, removal and redaction rules.
 
-Supply a trace ID as a context field. Use `child({ trace_id })` in Node or the browser, or `withContext({ trace_id }, run)` in Node. JSON events carry the ID in `context.trace_id`. The `trace()` method writes a message at trace severity.
+Supply a trace ID as a context field. Use `child({ trace_id })` in Node or the browser. In Node, use `withContext({ trace_id }, run)` to start a scope or `setContextValue('trace_id', trace_id)` inside one. JSON events carry the ID in `context.trace_id`. The `trace()` method writes a message at trace severity.
 
 ```ts
 import { log } from 'obelisk-logger'
@@ -159,11 +161,25 @@ Read context on the logger that will write the event. Each child sees its own fi
 
 These calls read application fields before output redaction and formatting. Keep credentials out of context. The snapshot is frozen at the top level. Object values are copied using structured cloning, with the logger's sanitizer as a fallback for values that cannot be cloned.
 
+### Update the active context
+
+In Node, `honoLogger(appLogger)` opens a request scope before your controller runs. The controller can update it directly. For a background job or standalone script, open a scope once at the entry point with `appLogger.withContext({}, run)`.
+
+| Call | Effect |
+| --- | --- |
+| `controller.setContext({ operation: 'upload_media' })` | Shallowly merges fields into the active scope. Unrelated fields such as `request_id` stay in place. |
+| `controller.setContextValue('trace_id', id)` | Adds or replaces one field. Other loggers sharing the same root and scope see it immediately. |
+| `controller.removeContextValue('trace_id')` | Removes the scoped field. Returns `true` if it existed and `false` otherwise. A child binding with the same name becomes visible again. |
+
+**All three methods throw synchronously outside an active scope**, including removal of a missing field. A child logger or a registration alone does not open one. `hasContext()` checks for fields, so a permanent service name can make it return `true` even outside a scope. Browser loggers support reading child fields only.
+
+Setters affect subsequent reads and logs in the same scope. Parallel work sharing that scope can overwrite the same key. Use a separate `withContext` for each concurrent operation, or when you need the previous value restored automatically. Removing an overwritten field deletes it from the current scope.
+
 ### Follow a media upload
 
-Open [Context](http://127.0.0.1:4317/?scene=context) and toggle **Trace upload**. The table shows the actual return values from the controller, service and repository. The repository always saves the record. It measures the insert only when `trace_id` exists.
+Open [Context](http://127.0.0.1:4317/?scene=context) and toggle **Trace upload**. Watch the controller set fields, the service read the trace ID and the repository decide whether to measure the insert. The record is saved either way. The final snapshot shows that `request_id` survives cleanup.
 
-This runnable Node example uses a map for the database. The controller sets the trace once. The service and repository read it through their own loggers, so their method signatures only need the upload data.
+This runnable Node example uses a map for the database. The request starts with only `request_id`. The controller owns `operation` and `trace_id`. The service and repository need only the upload data.
 
 ```js
 import { randomUUID } from 'node:crypto'
@@ -176,16 +192,20 @@ const repo = appLogger.child({ service: 'MediaRepo' })
 const records = new Map()
 
 async function uploadMedia(file, traced = true) {
-    const fields = { operation: 'upload_media' }
-    if (traced) fields.trace_id = randomUUID()
+    controller.setContext({ operation: 'upload_media' })
 
-    return controller.withContext(fields, async () => {
+    try {
+        if (traced) controller.setContextValue('trace_id', randomUUID())
+
         const { operation } = controller.getContext()
         controller.info(`Starting ${operation}`)
         const media = await storeMedia(file)
         controller.success('Upload complete')
         return media
-    })
+    } finally {
+        controller.removeContextValue('trace_id')
+        controller.removeContextValue('operation')
+    }
 }
 
 async function storeMedia(file) {
@@ -217,14 +237,14 @@ await appLogger.withContext({ request_id: 'req_91' }, async () => {
     const file = new File(['Sample upload'], 'example.txt')
     await uploadMedia(file) // Pass false as the second argument to skip tracing.
 
-    controller.info('Back in request scope', {
+    controller.info('Request ready for response', {
         trace_active: controller.hasContext('trace_id'), // false
         request_active: controller.hasContext('request_id'), // true
     })
 })
 ```
 
-**When does the trace end?** After the awaited upload returns or throws, the caller sees the previous context again. In this example, `request_id` remains until the outer request ends. No manual cleanup is needed. Detached async work started inside the callback can still inherit the inner fields, so await all work that belongs to the upload.
+**When does the trace end?** Here, `finally` removes the upload fields on success or failure. For a request-wide trace, leave the fields in place and let the request scope end. The caller then sees its previous scope. Detached work started inside the scope can inherit it, so await the work that belongs to the upload.
 
 A separate callback that only knows the media ID can use [child lookup](#look-up-a-child-by-id). Registering a child makes its fields available on that child and through lookup. Use `withContext` to share fields automatically across the async call chain.
 
