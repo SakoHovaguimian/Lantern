@@ -11,8 +11,6 @@ export interface PrettyLoggerOptions extends LogStyleOptions {
     verbose?: boolean
     timestamps?: boolean
     useIcons?: boolean
-    useTraceId?: boolean
-    traceId?: string
     payloads?: boolean
     values?: LogValueOptions
     sampleRate?: number

@@ -4,6 +4,7 @@ import { LogOutput } from './logOutput.js'
 import { cleanText, sanitize } from './logValues.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { PrettyLoggerOptions } from './models/prettyLoggerOptions.js'
+import type { RegisteredChild } from './models/registeredChild.js'
 import type { RequestLog } from './models/requestLog.js'
 import type { TableOptions } from './models/tableOptions.js'
 import type { WidgetKind } from './widgets.js'
@@ -41,6 +42,81 @@ export class PrettyLogger {
 
         const scope = { ...this.bindings, ...bindings }
         return new PrettyLogger(this.output.options, { output: this.output, bindings: scope })
+
+    }
+
+    // **************************************
+    // MARK: - REGISTER CHILD
+    // **************************************
+
+    /** Index a child under each ID until removeChild is called. Duplicate IDs throw. */
+    registerChild(identifiers: Record<string, string | number>): PrettyLogger {
+
+        const ids = { ...identifiers }
+
+        if (this.hasConflictingIds(ids)) {
+            throw new Error('Child identifiers conflict with the current logger or async context')
+        }
+
+        const logger = this.child(ids)
+        this.output.children.register({ logger, ids })
+
+        return logger
+
+    }
+
+    // **************************************
+    // MARK: - GET CHILD
+    // **************************************
+
+    /** Look up an operation from any service sharing this root, keeping the calling service's fields. */
+    getChild(field: string, id: string | number): PrettyLogger | undefined {
+
+        const child = this.output.children.get(field, id)
+
+        if (!child || this.hasConflictingIds(child.ids)) {
+            return undefined
+        }
+
+        return this.bindings ? child.logger.child(this.bindings) : child.logger
+
+    }
+
+    // **************************************
+    // MARK: - REMOVE CHILD
+    // **************************************
+
+    /** Remove the registration and all its aliases. Existing references still work. */
+    removeChild(field: string, id: string | number): boolean {
+
+        const child = this.output.children.get(field, id)
+
+        if (!child || this.hasConflictingIds(child.ids)) {
+            return false
+        }
+
+        this.output.children.remove(child)
+        return true
+
+    }
+
+    private hasConflictingIds(ids: RegisteredChild['ids']): boolean {
+
+        const scope = this.output.context.getStore()
+
+        for (const [name, value] of Object.entries(ids)) {
+
+            if (scope && Object.hasOwn(scope, name) && scope[name] !== value) {
+                return true
+            }
+
+            if (this.bindings && Object.hasOwn(this.bindings, name) && this.bindings[name] !== value) {
+                return true
+            }
+
+        }
+
+        return false
 
     }
 
@@ -169,8 +245,8 @@ export class PrettyLogger {
             const record: RequestLog = {
                 method: cleanText(request.method),
                 route: cleanText(request.route.split('?')[0] || '/'),
-                requestId: cleanText(request.requestId),
-                errorId: request.errorId && cleanText(request.errorId),
+                request_id: cleanText(request.request_id),
+                error_id: request.error_id && cleanText(request.error_id),
                 source: request.source && cleanText(request.source),
                 status: request.status,
                 durationMs: request.durationMs,

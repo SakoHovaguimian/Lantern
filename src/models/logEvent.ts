@@ -6,7 +6,6 @@ export interface LogEvent {
     level: LogLevel
     time?: string
     name?: string
-    traceId?: string
     context?: Record<string, unknown>
     message?: string
     data?: unknown[]

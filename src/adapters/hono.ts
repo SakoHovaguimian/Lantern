@@ -6,8 +6,8 @@ import { routePath } from "hono/route"
 import type { PrettyLogger } from '../prettyLogger.js'
 
 export const ContextLoggerKey = "logger"
-export const ContextRequestIdKey = "requestId"
-export const ContextErrorIdKey = "errorId"
+export const ContextRequestIdKey = "request_id"
+export const ContextErrorIdKey = "error_id"
 export const ContextLogResponseKey = "logResponse"
 export const ContextLogErrorKey = "logError"
 
@@ -51,24 +51,24 @@ export function honoLogger(rootLogger: PrettyLogger) {
 
         }
 
-        const requestId = context.req.header("x-request-id")?.trim() || randomUUID()
-        const errorId = requestId
+        const request_id = context.req.header("x-request-id")?.trim() || randomUUID()
+        const error_id = request_id
         const logger = getLoggerFromContext(context) || rootLogger
         const logPayloads = logger.logsHttpPayloads
         const startedAt = performance.now()
 
         context.set(ContextLoggerKey, logger)
-        context.set(ContextRequestIdKey, requestId)
-        context.set(ContextErrorIdKey, errorId)
-        context.header("x-request-id", requestId)
+        context.set(ContextRequestIdKey, request_id)
+        context.set(ContextErrorIdKey, error_id)
+        context.header("x-request-id", request_id)
 
         try {
-            await logger.withContext({ requestId }, next)
+            await logger.withContext({ request_id }, next)
         } catch (error) {
 
             logger.request({
-                requestId,
-                errorId,
+                request_id,
+                error_id,
                 method: context.req.method,
                 route: routePath(context, -1) || context.req.path,
                 status: 500,
@@ -83,10 +83,10 @@ export function honoLogger(rootLogger: PrettyLogger) {
         const status = context.res.status
         const durationMs = Math.round(performance.now() - startedAt)
 
-        context.res.headers.set("x-request-id", requestId)
+        context.res.headers.set("x-request-id", request_id)
 
         if (status >= 400 && !context.res.headers.has("x-error-id")) {
-            context.res.headers.set("x-error-id", errorId)
+            context.res.headers.set("x-error-id", error_id)
         }
 
         // Use already validated JSON only. Reading raw bodies here would consume streams.
@@ -95,8 +95,8 @@ export function honoLogger(rootLogger: PrettyLogger) {
         const route = routePath(context, -1)
 
         logger.request({
-            requestId,
-            errorId: context.res.headers.get("x-error-id") ?? undefined,
+            request_id,
+            error_id: context.res.headers.get("x-error-id") ?? undefined,
             method: context.req.method,
             route: route && !route.endsWith("*") ? route : context.req.path,
             status,

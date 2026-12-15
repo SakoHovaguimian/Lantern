@@ -39,10 +39,10 @@ const results = logFormats.map(format => {
         write: () => {},
     })
 
-    const fields = { orderId: 42, itemCount: 3 }
+    const fields = { order_id: 42, item_count: 3 }
 
     const request = {
-        requestId: 'req_91',
+        request_id: 'req_91',
         method: 'GET',
         route: '/orders/:id',
         status: 200,

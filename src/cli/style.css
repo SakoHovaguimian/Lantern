@@ -89,7 +89,7 @@ nav button[aria-pressed="true"] { color: var(--accent); border-color: var(--acce
     background: var(--screen);
 }
 
-#comparison:not([hidden]) {
+#comparison:not([hidden]), #contextHint:not([hidden]) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -103,6 +103,7 @@ nav button[aria-pressed="true"] { color: var(--accent); border-color: var(--acce
 }
 
 #comparison .formats label { white-space: nowrap; padding: 5px 12px; }
+#contextHint code { font-family: var(--mono); color: var(--accent); }
 #match.identical { color: var(--accent); }
 
 #screen {

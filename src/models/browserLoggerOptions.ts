@@ -6,7 +6,6 @@ import type { LogValueOptions } from './logValueOptions.js'
 export interface BrowserLoggerOptions {
     name?: string
     level?: LogThreshold
-    traceId?: string
     format?: LogOutputFormat
     theme?: LogThemeName | LogTheme
     icons?: boolean

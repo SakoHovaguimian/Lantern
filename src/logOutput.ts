@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { randomUUID } from 'node:crypto'
 
+import { ChildLoggerRegistry } from './childLoggerRegistry.js'
 import { createStyle, type LogStyle } from './logFormat.js'
 import { renderEvent } from './logRenderer.js'
 import { cleanText, sanitize } from './logValues.js'
@@ -17,8 +17,8 @@ export class LogOutput {
     readonly format: LogOutputFormat
     private readonly layout: LogLayout
     readonly context = new AsyncLocalStorage<Record<string, unknown>>()
+    readonly children = new ChildLoggerRegistry()
     readonly live: boolean
-    private readonly traceId?: string
     private readonly pending = new Set<Promise<void>>()
     private readonly styles = new Map<'stdout' | 'stderr', LogStyle>()
     private lastEvent?: LogEvent
@@ -31,8 +31,6 @@ export class LogOutput {
         this.options = options
         this.format = options.format ?? (options.verbose ? 'pretty' : 'compact')
         this.layout = resolveLayout(this.format, options.layout)
-        const traceId = options.traceId || (options.useTraceId ? randomUUID() : undefined)
-        this.traceId = traceId && options.useTraceId !== false ? cleanText(traceId) : undefined
 
         const canAnimate = this.format === 'compact' || this.format === 'pretty'
         this.live = Boolean(canAnimate && options.live !== false && !options.write && process.stdout.isTTY)
@@ -102,13 +100,12 @@ export class LogOutput {
         try {
 
             const details = build()
-            const context = this.eventContext(bindings, details.request?.requestId)
+            const context = this.eventContext(bindings, details.request?.request_id)
 
             const event: LogEvent = {
                 level,
                 time: this.options.timestamps === false ? undefined : (this.options.clock?.() ?? new Date()).toISOString(),
                 name: this.options.name && cleanText(this.options.name),
-                traceId: this.traceId,
                 context,
                 ...details,
             }
@@ -221,7 +218,7 @@ export class LogOutput {
 
     private eventContext(
         bindings?: Record<string, unknown>,
-        requestId?: string
+        request_id?: string
     ): Record<string, unknown> | undefined {
 
         const scope = this.context.getStore()
@@ -232,8 +229,8 @@ export class LogOutput {
 
         const fields = { ...bindings, ...scope }
 
-        if (requestId && fields.requestId === requestId) {
-            delete fields.requestId
+        if (request_id && fields.request_id === request_id) {
+            delete fields.request_id
         }
 
         if (!Object.keys(fields).length) {

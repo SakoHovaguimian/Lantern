@@ -311,6 +311,7 @@ function schedule() {
 function selectScene(name) {
 
     scene = name
+    document.querySelector('#contextHint').hidden = name !== 'context'
     screen.scrollTo(0, 0)
 
     for (const button of examples) {

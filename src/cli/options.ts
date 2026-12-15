@@ -118,7 +118,6 @@ export function readPreview(params: URLSearchParams) {
         ascii: params.has('ascii') ? params.get('ascii') === 'true' : undefined,
         colors,
         name: params.get('name')?.slice(0, 32) || undefined,
-        traceId: params.get('traceId')?.slice(0, 48) || undefined,
         payloads: params.get('payloads') === 'true',
         sampleRate: samplePercent / 100,
         collapseRepeats: params.get('collapseRepeats') === 'true',

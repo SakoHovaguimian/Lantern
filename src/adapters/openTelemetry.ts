@@ -19,7 +19,7 @@ export function openTelemetryTransport(logger: TelemetryLogger): LogTransport {
                 attributes['http.request.method'] = request.method
                 attributes['http.response.status_code'] = request.status
                 attributes['http.route'] = request.route
-                attributes['request.id'] = request.requestId
+                attributes['request.id'] = request.request_id
                 attributes['duration.ms'] = request.durationMs
                 attributes['obelisk.request'] = JSON.stringify(request)
 

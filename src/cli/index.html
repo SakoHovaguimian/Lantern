@@ -22,6 +22,7 @@
                 <button data-scene="compare">Compare</button>
                 <button data-scene="levels">Levels</button>
                 <button data-scene="requests">HTTP</button>
+                <button data-scene="context">Context</button>
                 <button data-scene="errors">Errors</button>
                 <button data-scene="tables">Tables</button>
                 <button data-scene="headings">Headings</button>
@@ -30,6 +31,10 @@
                 <button data-scene="all">All</button>
             </nav>
             <div class="terminal">
+                <div id="contextHint" hidden>
+                    <span>Upload 43 finishes first. Follow its IDs from Media to Storage and back.</span>
+                    <code>storage.getChild('media_id', 43)</code>
+                </div>
                 <div id="comparison" hidden>
                     <div class="formats" role="group" aria-label="Comparison source">
                         <label><input type="radio" name="source" value="live" checked>Live preview</label>
@@ -96,9 +101,8 @@
                 <label><input type="checkbox" name="ascii"> ASCII</label>
             </div>
             <details>
-                <summary>Context &amp; filters</summary>
+                <summary>Name &amp; filters</summary>
                 <label>Name <input name="name" maxlength="32" placeholder="Orders"></label>
-                <label>Trace ID <input name="traceId" maxlength="48" placeholder="req_91"></label>
                 <label>Sample % <input type="number" name="samplePercent" min="0" max="100" value="100"></label>
                 <label><input type="checkbox" name="collapseRepeats"> Collapse repeats</label>
             </details>

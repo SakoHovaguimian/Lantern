@@ -123,7 +123,7 @@ export function createPinoPrinter(options: PrettyLoggerOptions = {}) {
 
         }
 
-        const { level, time, msg, req, res, err, responseTime, ...fields } = record
+        const { level, time, msg, req, reqId, res, err, responseTime, ...fields } = record
         const date = typeof time === 'number' || typeof time === 'string' ? new Date(time) : undefined
 
         if (date && Number.isFinite(date.getTime())) {
@@ -134,8 +134,8 @@ export function createPinoPrinter(options: PrettyLoggerOptions = {}) {
         const error = pinoError(err)
         const request = isRecord(req) ? req : {}
         const response = isRecord(res) ? res : {}
-        const id = request.id ?? fields.reqId
-        const requestId = typeof id === 'number' || typeof id === 'string' ? String(id) : ''
+        const id = request.id ?? fields.request_id ?? reqId
+        const request_id = typeof id === 'number' || typeof id === 'string' ? String(id) : ''
         const { method, url } = request
         const status = response.statusCode
 
@@ -145,6 +145,9 @@ export function createPinoPrinter(options: PrettyLoggerOptions = {}) {
 
         if (typeof method === 'string' && typeof url === 'string' && typeof status === 'number') {
 
+            // The HTTP summary owns the ID, including when the input ID was numeric.
+            delete fields.request_id
+
             if (message && message !== 'request completed' && message !== 'request errored') {
                 fields.msg = message
             }
@@ -153,7 +156,7 @@ export function createPinoPrinter(options: PrettyLoggerOptions = {}) {
                 method,
                 route: url,
                 status,
-                requestId,
+                request_id,
                 durationMs: typeof responseTime === 'number' ? responseTime : NaN,
                 query: request.query,
                 requestBody: request.body,
@@ -165,8 +168,8 @@ export function createPinoPrinter(options: PrettyLoggerOptions = {}) {
 
         }
 
-        if (requestId && fields.reqId === undefined) {
-            fields.reqId = requestId
+        if (request_id) {
+            fields.request_id = request_id
         }
 
         if (typeof method === 'string' && typeof url === 'string') {

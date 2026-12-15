@@ -1,6 +1,6 @@
 export type RequestLog = {
-    requestId: string
-    errorId?: string
+    request_id: string
+    error_id?: string
     method: string
     route: string
     status: number

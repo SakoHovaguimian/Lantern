@@ -9,8 +9,8 @@ import * as honoReference from './honoReference.js'
 type Logger = ReturnType<typeof createLogger>
 
 const orders = [
-    { orderId: 42, status: 'new' },
-    { orderId: 43, status: 'sent' },
+    { order_id: 42, status: 'new' },
+    { order_id: 43, status: 'sent' },
 ]
 
 const services = [
@@ -35,7 +35,7 @@ const services = [
 ]
 
 const order = {
-    orderId: 42,
+    order_id: 42,
     customer: {
         email: 'demo@example.com',
         token: 'sample',
@@ -48,20 +48,20 @@ const order = {
 
 function compare(log: Logger) {
 
-    log.info('Order saved', { orderId: 42, itemCount: 3 })
-    log.warn('Retrying', { attempt: 2, maxAttempts: 3 })
+    log.info('Order saved', { order_id: 42, item_count: 3 })
+    log.warn('Retrying', { attempt: 2, max_attempts: 3 })
     log.request({
         method: 'POST',
         route: '/api/orders',
-        requestId: 'req_92',
+        request_id: 'req_92',
         status: 201,
         durationMs: 730.5,
     })
     log.request({
         method: 'GET',
         route: '/api/payments',
-        requestId: 'req_93',
-        errorId: 'err_7',
+        request_id: 'req_93',
+        error_id: 'err_7',
         status: 503,
         durationMs: 1860,
     })
@@ -74,14 +74,14 @@ function everyday(log: Logger) {
     log.title('Orders API')
     log.space()
     log.success('Listening on port 3000')
-    log.child({ service: 'Orders' }).info('Order saved', { orderId: 42, itemCount: 3 })
-    log.warn('Retrying', { attempt: 2, maxAttempts: 3 })
+    log.child({ service: 'Orders' }).info('Order saved', { order_id: 42, item_count: 3 })
+    log.warn('Retrying', { attempt: 2, max_attempts: 3 })
     log.space()
 
     log.request({
         method: 'GET',
         route: '/api/orders/:id',
-        requestId: 'req_91',
+        request_id: 'req_91',
         status: 200,
         durationMs: 42,
     })
@@ -89,7 +89,7 @@ function everyday(log: Logger) {
     log.request({
         method: 'POST',
         route: '/api/orders',
-        requestId: 'req_92',
+        request_id: 'req_92',
         status: 201,
         durationMs: 730.5,
         requestBody: order,
@@ -98,7 +98,7 @@ function everyday(log: Logger) {
     log.request({
         method: 'GET',
         route: '/api/payments',
-        requestId: 'req_93',
+        request_id: 'req_93',
         status: 503,
         durationMs: 1860,
     })
@@ -114,12 +114,38 @@ function levels(log: Logger) {
     log.lazy('debug', () => 'Cache miss')
     log.lazy('debug', () => 'Cache miss')
     log.log('Preparing checkout')
-    log.info('Order saved', { orderId: 42, itemCount: 3 })
+    log.info('Order saved', { order_id: 42, item_count: 3 })
     log.success('Invoice sent')
-    log.warn('Retrying', { attempt: 2, maxAttempts: 3 })
+    log.warn('Retrying', { attempt: 2, max_attempts: 3 })
     log.assert(false, 'Missing delivery address')
     log.error('Order expired')
     log.fatal('Worker stopped')
+
+}
+
+function context(log: Logger) {
+
+    const media = log.child({ service: 'Media' })
+    const storage = log.child({ service: 'Storage' })
+
+    media.registerChild({ request_id: 'req_91', trace_id: 'tr_A', media_id: 42 }).info('Upload queued')
+    media.registerChild({ request_id: 'req_92', trace_id: 'tr_B', media_id: 43 }).info('Upload queued')
+
+    try {
+
+        // The second upload finishes first. Both services can find it using different IDs.
+        log.withContext({ worker: 'west' }, () => {
+            storage.getChild('media_id', 43)?.success('Original stored')
+            storage.getChild('trace_id', 'tr_A')?.success('Original stored')
+        })
+
+        media.getChild('request_id', 'req_92')?.success('Upload complete')
+        media.getChild('request_id', 'req_91')?.success('Upload complete')
+
+    } finally {
+        log.removeChild('media_id', 42)
+        log.removeChild('media_id', 43)
+    }
 
 }
 
@@ -131,7 +157,7 @@ function requests(log: Logger) {
     for (const [index, status] of statuses.entries()) {
 
         log.request({
-            requestId: `req_${index + 1}`,
+            request_id: `req_${index + 1}`,
             method: status === 201 ? 'POST' : 'GET',
             route: '/api/orders/:id',
             status,
@@ -157,15 +183,15 @@ function errors(log: Logger) {
     Object.assign(failure, {
         code: 'DEMO_42',
         metadata: {
-            orderId: 42,
+            order_id: 42,
         },
     })
 
     log.error('Checkout failed', failure)
 
     log.request({
-        requestId: 'req_92',
-        errorId: 'err_7',
+        request_id: 'req_92',
+        error_id: 'err_7',
         method: 'POST',
         route: '/api/orders',
         status: 500,
@@ -283,6 +309,7 @@ const examples = {
     compare,
     levels,
     requests,
+    context,
     errors,
     tables,
     headings,

@@ -17,7 +17,7 @@ function observeResponse(
 
     const startedAt = performance.now()
     const incoming = request.headers['x-request-id']
-    const requestId = typeof incoming === 'string' && incoming.trim() || randomUUID()
+    const request_id = typeof incoming === 'string' && incoming.trim() || randomUUID()
 
     function finished() {
         complete(response.statusCode)
@@ -35,7 +35,7 @@ function observeResponse(
         logger.request({
             method: request.method ?? 'GET',
             route: route() ?? request.url ?? '/',
-            requestId,
+            request_id,
             status,
             durationMs: Math.round(performance.now() - startedAt),
         })
@@ -44,7 +44,7 @@ function observeResponse(
 
     response.once('finish', finished)
     response.once('close', closed)
-    logger.withContext({ requestId }, next)
+    logger.withContext({ request_id }, next)
 
 }
 
@@ -102,17 +102,17 @@ export function withRequestLogger<T extends Request, A extends unknown[], R exte
     ): Promise<R> => {
 
         const startedAt = performance.now()
-        const requestId = request.headers.get('x-request-id')?.trim() || randomUUID()
+        const request_id = request.headers.get('x-request-id')?.trim() || randomUUID()
 
         const details = {
-            requestId,
+            request_id,
             method: request.method,
             route: new URL(request.url).pathname,
         }
 
         try {
 
-            const response = await logger.withContext({ requestId }, () => handler(request, ...args))
+            const response = await logger.withContext({ request_id }, () => handler(request, ...args))
 
             logger.request({
                 ...details,

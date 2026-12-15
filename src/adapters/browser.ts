@@ -44,7 +44,6 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
     const icons = format !== 'plain' && (options.icons ?? theme.extends !== 'minimal')
     const colors = format !== 'plain' && options.colors !== false
     const name = options.name && cleanText(options.name)
-    const traceId = options.traceId && cleanText(options.traceId)
     const threshold = severity[options.level ?? 'debug']
     const isEnabled = (level: LogLevel) => severity[level] >= threshold
 
@@ -77,7 +76,6 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
                     level,
                     time,
                     name,
-                    traceId,
                     context,
                     message,
                     kind,
@@ -92,7 +90,7 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
             const style = palette.levels[level]
             const label = icons && style.icon ? `${style.icon} ${style.title}` : style.title
             const title = kind === 'table' ? cleanText(table?.title ?? 'Table') : message
-            const parts = [name && `[${name}]`, title, time?.slice(11, 23), traceId].filter(Boolean)
+            const parts = [name && `[${name}]`, title, time?.slice(11, 23)].filter(Boolean)
             const headline = parts.join('  ')
             const foreground = `color:rgb(${style.color.replaceAll(';', ',')})`
             const background = style.background ? `background:rgb(${style.background.replaceAll(';', ',')})` : ''

@@ -95,20 +95,19 @@ function eventScope(
 
 function honoMessage(style: LogStyle, event: LogEvent, time: string): string {
 
-    const { message, data = [], traceId } = event
+    const { message, data = [] } = event
     const { label, details } = eventScope(style, event)
     const text = honoText(message, data)
-    const trace = traceId ? style.muted(`  ${style.ascii ? '-' : '·'}  ${traceId}`) : ''
     const badge = style.badge(event.level)
     const body = [label, text, details].filter(Boolean).join('  ')
-    const line = `${badge}  ${body}${time ? '  ' + time : ''}${trace}`
+    const line = `${badge}  ${body}${time ? '  ' + time : ''}`
     const lines = line.split(/\n+/)
 
     if (lines.every(row => style.length(row) <= style.width)) {
         return lines.join('\n' + style.muted(style.ascii ? '   |  ' : '   │  '))
     }
 
-    return compactRows(style, [badge, label, text, details, style.muted(traceId ?? '')], time)
+    return compactRows(style, [badge, label, text, details], time)
 
 }
 
@@ -234,17 +233,15 @@ function renderRequest(
     format: LogOutputFormat
 ): string {
 
-    const { level, traceId } = event
-    const { method, route, status, requestId, durationMs, error } = request
+    const { level } = event
+    const { method, route, status, request_id, durationMs, error } = request
     const time = style.muted(event.time?.slice(11, 23) ?? '')
     const reason = STATUS_CODES[status] ?? 'Unknown status'
     const { label, details } = eventScope(style, event)
     const latency = style.latency(durationMs)
     const hono = style.layout === 'hono'
-    const errorId = request.errorId !== requestId ? request.errorId : undefined
-    const showRequestId = format === 'pretty' || status >= 400 || Boolean(request.errorId)
-    const sharedTrace = traceId === errorId || (traceId === requestId && (showRequestId || !hono))
-    const trace = sharedTrace ? undefined : traceId
+    const error_id = request.error_id !== request_id ? request.error_id : undefined
+    const showRequestId = format === 'pretty' || status >= 400 || Boolean(request.error_id)
     const methodLabel = hono || format !== 'pretty' ? style.pad(method, 6) : method
     const verb = style.paint('info', methodLabel, { bold: hono })
     const routeWidth = hono ? Math.min(22, Math.max(10, style.width - 52)) : 22
@@ -260,20 +257,11 @@ function renderRequest(
         fields.push(
             ['status', style.paint(level, `${status} ${reason}`, { bold: hono })],
             ['latency', latency],
-            ['request', style.strong(requestId)]
+            ['request', style.strong(request_id)]
         )
 
-        if (errorId) {
-            fields.push([hono ? 'error' : 'error ID', style.paint('error', errorId, { bold: hono })])
-        }
-
-        if (trace) {
-            const row: [string, string] = ['trace', style.muted(trace)]
-            if (hono) {
-                fields.push(row)
-            } else {
-                payload.push(row)
-            }
+        if (error_id) {
+            fields.push([hono ? 'error' : 'error ID', style.paint('error', error_id, { bold: hono })])
         }
 
         fields.push(...payload)
@@ -296,15 +284,11 @@ function renderRequest(
         const ids: string[] = []
 
         if (showRequestId) {
-            ids.push(style.paint(level, reason), style.muted(requestId))
+            ids.push(style.paint(level, reason), style.muted(request_id))
         }
 
-        if (errorId) {
-            ids.push(style.paint('error', errorId, { bold: true }))
-        }
-
-        if (trace) {
-            ids.push(style.muted(`trace ${trace}`))
+        if (error_id) {
+            ids.push(style.paint('error', error_id, { bold: true }))
         }
 
         if (ids.length) {
@@ -316,15 +300,11 @@ function renderRequest(
     } else {
 
         if (showRequestId) {
-            fields.push([reason, requestId])
+            fields.push([reason, request_id])
         }
 
-        if (errorId) {
-            fields.push(['error ID', style.paint('error', errorId)])
-        }
-
-        if (trace) {
-            payload.push(['trace', trace])
+        if (error_id) {
+            fields.push(['error ID', style.paint('error', error_id)])
         }
 
     }
@@ -397,7 +377,7 @@ export function renderEvent(
     format: LogOutputFormat
 ): string {
 
-    const { level, kind, data = [], message = '', request, durationMs, traceId } = event
+    const { level, kind, data = [], message = '', request, durationMs } = event
 
     if (event.repetitions) {
         return style.muted(`   ${style.ascii ? '+-' : '╰─'} Repeated ${event.repetitions} more time${event.repetitions === 1 ? '' : 's'}`)
@@ -423,8 +403,7 @@ export function renderEvent(
 
         if (table) {
             const badge = style.badge('debug', 'TABLE  ')
-            const trace = traceId ? style.muted(`  ·  ${traceId}`) : ''
-            const header = compactRows(style, [badge], time + trace)
+            const header = compactRows(style, [badge], time)
             return header + '\n' + table
         }
 
@@ -464,7 +443,7 @@ export function renderEvent(
 
         }
 
-        parts.push(details, style.muted(traceId ?? ''))
+        parts.push(details)
         return compactRows(style, parts, time)
 
     }
@@ -488,10 +467,6 @@ export function renderEvent(
 
     if (details) {
         fields.push(['context', details])
-    }
-
-    if (traceId) {
-        fields.push(['trace', style.muted(traceId)])
     }
 
     const heading = [label, style.strong(headline ?? '')].filter(Boolean).join(' ')
