@@ -1,9 +1,11 @@
 import { LogActivity } from './logActivity.js'
+import { contextSnapshot, contextValue, hasContext } from './logContext.js'
 import { httpLevel } from './logFormat.js'
 import { LogOutput } from './logOutput.js'
 import { cleanText, sanitize } from './logValues.js'
 import type { ChildIdentifiers } from './models/childIdentifiers.js'
 import type { ChildRegistrationOptions } from './models/childRegistrationOptions.js'
+import type { LogContext } from './models/logContext.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { PrettyLoggerOptions } from './models/prettyLoggerOptions.js'
 import type { RegisteredChild } from './models/registeredChild.js'
@@ -160,6 +162,25 @@ export class PrettyLogger {
         const scope = { ...this.output.context.getStore(), ...fields }
         return this.output.context.run(scope, run)
 
+    }
+
+    // **************************************
+    // MARK: - READ CONTEXT
+    // **************************************
+
+    /** Read a snapshot of this logger's fields with the current async scope applied. */
+    getContext(): LogContext {
+        return contextSnapshot(this.bindings, this.output.context.getStore())
+    }
+
+    /** Read a single field, or undefined when absent. */
+    getContextValue(key: string): unknown {
+        return contextValue(key, this.bindings, this.output.context.getStore())
+    }
+
+    /** Check for a field by name, or for any fields when no name is supplied. */
+    hasContext(key?: string): boolean {
+        return hasContext(key, this.bindings, this.output.context.getStore())
     }
 
     // **************************************

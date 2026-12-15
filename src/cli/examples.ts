@@ -5,6 +5,7 @@ import { createLogger, createStyle, type PrettyLoggerOptions } from '../index.js
 
 import { checkoutError, demoSource } from './checkout.js'
 import * as honoReference from './honoReference.js'
+import { mediaUpload } from './mediaUpload.js'
 
 type Logger = ReturnType<typeof createLogger>
 
@@ -123,7 +124,7 @@ function levels(log: Logger) {
 
 }
 
-async function context(log: Logger) {
+async function registry(log: Logger) {
 
     const media = log.child({ service: 'Media' })
     const storage = log.child({ service: 'Storage' })
@@ -315,7 +316,8 @@ const examples = {
     compare,
     levels,
     requests,
-    context,
+    context: mediaUpload,
+    registry,
     errors,
     tables,
     headings,
@@ -325,9 +327,9 @@ const examples = {
 
 export const sceneNames = Object.keys(examples) as (keyof typeof examples)[]
 
-export async function preview(options: PrettyLoggerOptions, scene: string) {
+export async function preview(options: PrettyLoggerOptions, scene: string, traced = true) {
 
-    const sections: { name: string, output: string }[] = []
+    const sections: { name: string, output: string, reads?: Record<string, unknown> }[] = []
 
     if (scene === 'compare') {
 
@@ -359,9 +361,9 @@ export async function preview(options: PrettyLoggerOptions, scene: string) {
             },
         })
 
-        await examples[name](logger)
+        const reads = name === 'context' ? await examples.context(logger, traced) : await examples[name](logger)
         await logger.flush()
-        sections.push({ name: name === 'compare' ? 'Obelisk Logger · Live preview' : name, output })
+        sections.push({ name: name === 'compare' ? 'Obelisk Logger · Live preview' : name, output, reads: reads || undefined })
 
     }
 

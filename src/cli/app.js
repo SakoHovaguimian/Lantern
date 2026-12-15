@@ -5,12 +5,14 @@ const code = document.querySelector('#code')
 const copyConfig = document.querySelector('#copyConfig')
 const copyOutput = document.querySelector('#copyOutput')
 const comparison = document.querySelector('#comparison')
+const traced = document.querySelector('#traced')
 const matchStatus = document.querySelector('#match')
 const live = comparison.querySelector('[value="live"]')
 const palette = document.querySelector('#palette')
 const badge = document.querySelector('#badge')
 const examples = document.querySelectorAll('[data-scene]')
 const initial = new URLSearchParams(location.search)
+traced.checked = initial.get('traced') !== 'false'
 const checkboxes = form.querySelectorAll('[type=checkbox]')
 const available = Math.floor((screen.clientWidth - 42) / 8)
 form.elements.width.defaultValue = String(Math.max(24, Math.min(80, available)))
@@ -137,6 +139,10 @@ function parameters() {
     const params = new URLSearchParams(new FormData(form))
     params.set('scene', scene)
 
+    if ((scene === 'context' || scene === 'all') && !traced.checked) {
+        params.set('traced', 'false')
+    }
+
     for (const checkbox of checkboxes) {
         params.set(checkbox.name, String(checkbox.checked))
     }
@@ -207,6 +213,14 @@ function render({ sections, options, palette: defaults }) {
     const display = document.createDocumentFragment()
     let hasOutput = false
     const records = []
+
+    if (scene === 'context') {
+        const { context, trace_id, measure, after } = sections[0].reads
+        document.querySelector('#snapshot').textContent = JSON.stringify(context, null, 2).replace(/\n\s*/g, ' ')
+        document.querySelector('#traceValue').textContent = JSON.stringify(trace_id) ?? 'undefined'
+        document.querySelector('#tracePresent').textContent = String(measure)
+        document.querySelector('#traceEnded').textContent = String(after)
+    }
 
     for (const { name, output } of sections) {
 
@@ -312,6 +326,7 @@ function selectScene(name) {
 
     scene = name
     document.querySelector('#contextHint').hidden = name !== 'context'
+    document.querySelector('#registryHint').hidden = name !== 'registry'
     screen.scrollTo(0, 0)
 
     for (const button of examples) {
@@ -444,6 +459,7 @@ for (const checkbox of checkboxes) {
 }
 
 form.elements.theme.addEventListener('input', themeDefaults)
+traced.addEventListener('input', schedule)
 form.addEventListener('input', schedule)
 form.addEventListener('submit', event => event.preventDefault())
 
@@ -451,6 +467,7 @@ form.addEventListener('reset', () => {
 
     queueMicrotask(() => {
 
+        traced.checked = true
         showBadge()
         selectScene('everyday')
 

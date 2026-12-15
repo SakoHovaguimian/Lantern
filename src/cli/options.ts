@@ -140,6 +140,6 @@ export function readPreview(params: URLSearchParams) {
         },
     }
 
-    return { options, scene, theme }
+    return { options, scene, theme, traced: params.get('traced') !== 'false' }
 
 }

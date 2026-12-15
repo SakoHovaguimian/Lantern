@@ -1,3 +1,4 @@
+import { contextSnapshot, contextValue, hasContext } from '../logContext.js'
 import type { BrowserLogger } from '../models/browserLogger.js'
 import type { BrowserLoggerOptions } from '../models/browserLoggerOptions.js'
 import type { LogLevel } from '../models/logLevel.js'
@@ -9,6 +10,7 @@ import { validateOptions } from '../validateOptions.js'
 
 export type { BrowserLogger } from '../models/browserLogger.js'
 export type { BrowserLoggerOptions } from '../models/browserLoggerOptions.js'
+export type { LogContext } from '../models/logContext.js'
 
 // **************************************
 // MARK: - CONSOLE METHOD
@@ -50,7 +52,9 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
     const threshold = severity[options.level ?? 'debug']
     const isEnabled = (level: LogLevel) => severity[level] >= threshold
 
-    function scoped(context?: Record<string, unknown>): BrowserLogger {
+    function scoped(bindings?: Record<string, unknown>): BrowserLogger {
+
+        const context = bindings && sanitize(bindings, options.values)
 
         function emit(
             level: LogLevel,
@@ -139,6 +143,9 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
 
         const logger: BrowserLogger = {
             isEnabled,
+            getContext: () => contextSnapshot(bindings),
+            getContextValue: key => contextValue(key, bindings),
+            hasContext: key => hasContext(key, bindings),
             trace: (...args) => emit('trace', args),
             debug: (...args) => emit('debug', args),
             log: (...args) => emit('log', args),
@@ -156,14 +163,7 @@ export function createBrowserLogger(options: BrowserLoggerOptions = {}): Browser
             },
             json: data => emit('info', [data], 'json'),
             table: (data, table) => emit('info', [data], 'table', table),
-            child: fields => {
-
-                const safe = sanitize(fields, options.values)
-                const childContext = safe && typeof safe === 'object' ? { ...context, ...safe } : context
-
-                return scoped(childContext)
-
-            },
+            child: fields => scoped({ ...bindings, ...fields }),
         }
 
         return logger

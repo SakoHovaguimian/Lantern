@@ -6,6 +6,7 @@ export type { LatencyOptions, LogLevel, LogStyle, LogTheme, LogThemeName } from 
 export { latencyUnits } from './models/latencyOptions.js'
 export type { ChildIdentifiers } from './models/childIdentifiers.js'
 export type { ChildRegistrationOptions } from './models/childRegistrationOptions.js'
+export type { LogContext } from './models/logContext.js'
 export type { LogEvent } from './models/logEvent.js'
 export { logLayouts, type LogLayout } from './models/logLayout.js'
 export { logFormats, type LogOutputFormat } from './models/logOutputFormat.js'

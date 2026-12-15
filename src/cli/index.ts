@@ -42,8 +42,8 @@ function serve(port: number) {
 
             if (pathname === '/preview') {
 
-                const { options, scene, theme } = readPreview(searchParams)
-                const sections = await preview(options, scene)
+                const { options, scene, theme, traced } = readPreview(searchParams)
+                const sections = await preview(options, scene, traced)
                 const palette = themePalette({ extends: theme }, options.ascii ?? theme === 'ascii', options.layout)
                 response.setHeader('Content-Type', 'application/json')
                 response.end(JSON.stringify({ sections, options, palette }))
@@ -124,7 +124,7 @@ async function terminal(params: URLSearchParams) {
 
     for (const selected of combinations(params, axes)) {
 
-        const { options, scene } = readPreview(selected)
+        const { options, scene, traced } = readPreview(selected)
 
         if (axes.length) {
 
@@ -133,7 +133,7 @@ async function terminal(params: URLSearchParams) {
 
         }
 
-        const sections = await preview(options, scene)
+        const sections = await preview(options, scene, traced)
 
         for (const [index, { name, output }] of sections.entries()) {
 

@@ -23,6 +23,7 @@
                 <button data-scene="levels">Levels</button>
                 <button data-scene="requests">HTTP</button>
                 <button data-scene="context">Context</button>
+                <button data-scene="registry">Registry</button>
                 <button data-scene="errors">Errors</button>
                 <button data-scene="tables">Tables</button>
                 <button data-scene="headings">Headings</button>
@@ -32,6 +33,20 @@
             </nav>
             <div class="terminal">
                 <div id="contextHint" hidden>
+                    <div class="upload">
+                        <strong>Media upload</strong>
+                        <label><input type="checkbox" id="traced" checked> Trace upload</label>
+                    </div>
+                    <table aria-label="Context during a media upload" aria-live="polite">
+                        <tbody>
+                            <tr><th>MediaController</th><td>getContext()</td><td id="snapshot"></td></tr>
+                            <tr><th>MediaService</th><td>getContextValue('trace_id')</td><td id="traceValue"></td></tr>
+                            <tr><th>MediaRepo</th><td>hasContext('trace_id')</td><td id="tracePresent"></td></tr>
+                            <tr><th>After return</th><td>hasContext('trace_id')</td><td id="traceEnded"></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="registryHint" hidden>
                     <span>Upload 43 has a 60-second timeout and finishes first. Upload 42 clears its IDs when the callback returns.</span>
                     <code>storage.getChild('media_id', 43)</code>
                 </div>

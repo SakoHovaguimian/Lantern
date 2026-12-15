@@ -4,13 +4,15 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.1](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.1) directly from GitHub.
+Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.2](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.2) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.1/obelisk-logger-1.1.1.tgz
+npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.2/obelisk-logger-1.1.2.tgz
 ```
 
-**Upgrading to 1.1.1** requires [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
+**New in 1.1.2** — [read the active context](#read-the-active-context) from any service logger. Try the [media upload walkthrough](#follow-a-media-upload) with tracing on and off.
+
+Upgrading from 1.1.0 or earlier requires [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
 Run `npx obelisk-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
 
@@ -37,7 +39,9 @@ Run `npx obelisk-logs` after installing the package and open [the local playgrou
 | --- | --- |
 | Compare five calls with the original Hono Template | `npx obelisk-logs --terminal --scene=compare --format=pretty --layout=hono` |
 | Compare both layouts with the same HTTP traffic | `npx obelisk-logs --terminal --scene=requests --format=pretty --layout=hono --layout=dense` |
-| Follow two uploads across services | `npx obelisk-logs --terminal --scene=context --format=json` |
+| Follow a media upload through the controller, service and repository | `npx obelisk-logs --terminal --scene=context --format=json` |
+| Compare the upload with and without a trace ID | `npx obelisk-logs --terminal --scene=context --traced=true --traced=false` |
+| Look up two uploads that finish out of order | `npx obelisk-logs --terminal --scene=registry --format=json` |
 | Print the catalog | `npx obelisk-logs --terminal --level=trace` |
 | Compare six themes and four formats for each example | `npx obelisk-logs --all --scene=all --level=trace` |
 | Cross two widths with both icon settings | `npx obelisk-logs --terminal --scene=everyday --width=42 --width=80 --icons=true --icons=false` |
@@ -47,7 +51,7 @@ Run `npx obelisk-logs` after installing the package and open [the local playgrou
 | Pipe machine-readable examples to another tool | `npx obelisk-logs --terminal --format=json` |
 | Measure rendering without terminal writes | `npx obelisk-logs-bench` |
 
-Scenes are `everyday`, `compare`, `levels`, `requests`, `context`, `errors`, `tables`, `headings`, `data`, `tasks` and `all`. Repeat any preview flag to print every combination of its values with the other repeated flags. The `--all` switch selects every built-in theme and format. Combination labels go to stderr. The page exposes the visual settings, including individual badge colors, icons, labels, latency thresholds, width, filters and data limits. Pass its query parameters as `--name=value` flags. For example, try `--timestamps=false --icons=false --barWidth=0 --warnMs=250 --success.label=DONE`. Runtime callbacks and destinations stay in code.
+Scenes are `everyday`, `compare`, `levels`, `requests`, `context`, `registry`, `errors`, `tables`, `headings`, `data`, `tasks` and `all`. Repeat any preview flag to print every combination of its values with the other repeated flags. The `--all` switch selects every built-in theme and format. Combination labels go to stderr. The page exposes the visual settings, including individual badge colors, icons, labels, latency thresholds, width, filters and data limits. Pass its query parameters as `--name=value` flags. For example, try `--timestamps=false --icons=false --barWidth=0 --warnMs=250 --success.label=DONE`. Runtime callbacks and destinations stay in code.
 
 ## Everyday calls
 
@@ -85,8 +89,9 @@ Pass an Error object as a separate argument to keep its code, metadata, cause, a
 | `assert(condition, ...messages)` | Prints at error severity only when the condition is falsy. |
 | `level`, `isEnabled(level)`, `lazy(level, build)` | Thresholds are `trace`, `debug` (default), `info`, `warn`, `error`, `fatal`, `silent`. Log, success and printing commands use info severity. Lazy builders run after filtering and sampling. |
 | `child(fields)`, `withContext(fields, run)` | Child fields override parent fields. Async context follows work started inside the callback and takes precedence on collisions. Children share destinations and flushing. |
+| [`getContext()`, `getContextValue(key)`, `hasContext(key?)`](#read-the-active-context) | Read the fields available to this logger at the point of the call. |
 | [`registerChild(ids, options?)`, `getChild(field, id)`, `removeChild(field, id)`](#look-up-a-child-by-id) | Find an operation by any registered ID from services sharing a Node logger. Set `ttlMs` or `signal` for automatic cleanup. |
-| [`withRegisteredChild(ids, run)`](#follow-a-media-upload) | Register a child for the callback and release its IDs on success or failure. Returns a promise for the callback result. |
+| [`withRegisteredChild(ids, run)`](#automatic-cleanup) | Register a child for the callback and release its IDs on success or failure. Returns a promise for the callback result. |
 | `sampleRate`, `collapseRepeats` | A rate from 0 to 1 samples below warn. Repeat collapsing summarizes consecutive matching events on the next different event or flush. Fatal events always print if enabled. |
 | `request(record)` | Uses [RequestLog](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/requestLog.ts). The badge reflects HTTP status. The bar reflects elapsed time. |
 | `flush()` | Await pending writes, repeat summaries and transport flush hooks before explicit shutdown. |
@@ -141,6 +146,88 @@ log.withContext({ trace_id: 'tr_A' }, () => {
 
 For a Hono request, `honoLogger(log)` already runs downstream handlers with `request_id` in async context. Log directly through the shared root or any service child. The HTTP summary carries `request.request_id` and, for errors, `request.error_id`. Hono stores those IDs under `request_id` and `error_id` and keeps the HTTP headers `x-request-id` and `x-error-id`.
 
+### Read the active context
+
+Read context on the logger that will write the event. Each child sees its own fields and its parents' fields. In Node, the active `withContext` scope overrides matching child fields. Sibling loggers share the async scope and keep their own service names. Browser loggers read their child fields.
+
+| Call | Result |
+| --- | --- |
+| `logger.getContext()` | A read-only snapshot of the current fields, or `{}` when empty. |
+| `logger.getContextValue('trace_id')` | The field value, typed as `unknown`, or `undefined` if absent. |
+| `logger.hasContext('trace_id')` | Whether that key exists, even when its value is `false`, `0`, `null` or explicitly `undefined`. |
+| `logger.hasContext()` | Whether any field exists. A service name alone is enough. |
+
+These calls read application fields before output redaction and formatting. Keep credentials out of context. The snapshot is frozen at the top level. Object values are copied using structured cloning, with the logger's sanitizer as a fallback for values that cannot be cloned.
+
+### Follow a media upload
+
+Open [Context](http://127.0.0.1:4317/?scene=context) and toggle **Trace upload**. The table shows the actual return values from the controller, service and repository. The repository always saves the record. It measures the insert only when `trace_id` exists.
+
+This runnable Node example uses a map for the database. The controller sets the trace once. The service and repository read it through their own loggers, so their method signatures only need the upload data.
+
+```js
+import { randomUUID } from 'node:crypto'
+import { createLogger } from 'obelisk-logger'
+
+const appLogger = createLogger({ format: 'json', timestamps: false })
+const controller = appLogger.child({ service: 'MediaController' })
+const service = appLogger.child({ service: 'MediaService' })
+const repo = appLogger.child({ service: 'MediaRepo' })
+const records = new Map()
+
+async function uploadMedia(file, traced = true) {
+    const fields = { operation: 'upload_media' }
+    if (traced) fields.trace_id = randomUUID()
+
+    return controller.withContext(fields, async () => {
+        const { operation } = controller.getContext()
+        controller.info(`Starting ${operation}`)
+        const media = await storeMedia(file)
+        controller.success('Upload complete')
+        return media
+    })
+}
+
+async function storeMedia(file) {
+    const trace_id = service.getContextValue('trace_id')
+    if (typeof trace_id === 'string') {
+        service.debug('Reading upload', { size_bytes: file.size })
+    }
+
+    const bytes = await file.arrayBuffer()
+    const media = await createMedia({ id: randomUUID(), size_bytes: bytes.byteLength })
+    service.info('Preparing media response')
+    return media
+}
+
+async function createMedia(input) {
+    const save = () => records.set(input.id, input)
+    if (repo.hasContext('trace_id')) {
+        await repo.measure('Insert media', save)
+    } else {
+        save()
+    }
+
+    repo.success('Media saved', { media_id: input.id })
+    return input
+}
+
+// In Obelisk, honoLogger(appLogger) supplies this outer request scope.
+await appLogger.withContext({ request_id: 'req_91' }, async () => {
+    const file = new File(['Sample upload'], 'example.txt')
+    await uploadMedia(file) // Pass false as the second argument to skip tracing.
+
+    controller.info('Back in request scope', {
+        trace_active: controller.hasContext('trace_id'), // false
+        request_active: controller.hasContext('request_id'), // true
+    })
+})
+```
+
+**When does the trace end?** After the awaited upload returns or throws, the caller sees the previous context again. In this example, `request_id` remains until the outer request ends. No manual cleanup is needed. Detached async work started inside the callback can still inherit the inner fields, so await all work that belongs to the upload.
+
+A separate callback that only knows the media ID can use [child lookup](#look-up-a-child-by-id). Registering a child makes its fields available on that child and through lookup. Use `withContext` to share fields automatically across the async call chain.
+
 ### Look up a child by ID
 
 Use `registerChild` when an independent callback knows an ID and needs the other fields. Each supplied field is a separate way to find the same child. Ordinary `child` and `withContext` calls never register anything.
@@ -179,7 +266,7 @@ appLogger.getChild('request_id', 'req_91')?.info('Upload accepted')
 onStored(42)
 ```
 
-The Storage event contains `service: "Storage"` alongside all three IDs. In a `LoggerService` subclass, use `this.logger.getChild('media_id', media_id)` the same way. Open [Context](http://127.0.0.1:4317/?scene=context) in the playground to see two uploads finish out of order.
+The Storage event contains `service: "Storage"` alongside all three IDs. In a `LoggerService` subclass, use `this.logger.getChild('media_id', media_id)` the same way. Open [Registry](http://127.0.0.1:4317/?scene=registry) in the playground to see two uploads finish out of order.
 
 - **Choose unique keys.** IDs can be nonblank strings or finite numbers. The number `42` and string `"42"` are distinct. If several uploads share a request, register each by its unique media ID and leave the shared request ID in `withContext`. Avoid using an untrusted request header as a unique key.
 - **Keep the right context.** Each root has its own index. Only the supplied IDs are indexed. The calling service keeps its fields, and async fields are read at log time. Empty, invalid, duplicate or conflicting registrations throw before any key is added. If an ID is missing or any registered ID conflicts with the caller's fields or active context, lookup returns `undefined` and removal returns `false`.
@@ -187,6 +274,13 @@ The Storage event contains `service: "Storage"` alongside all three IDs. In a `L
 ### Automatic cleanup
 
 Use `withRegisteredChild` when you can await the whole operation. It releases every registered ID on return, throw or rejection. Only the callback's own registration is removed if an ID gets reused. The callback receives the child logger. Other services can use `getChild` while the callback runs.
+
+```ts
+await appLogger.withRegisteredChild({ media_id: 42 }, async upload => {
+    upload.info('Upload queued')
+    await waitForStorage(42) // A separate callback can use storage.getChild('media_id', 42).
+})
+```
 
 For independent callbacks, `registerChild` accepts two optional settings. You can combine them.
 
@@ -196,58 +290,6 @@ For independent callbacks, `registerChild` accepts two optional settings. You ca
 Call `removeChild` on completion to release all IDs early. It returns `true` once and cancels the timer and abort listener. Without either option, an explicit registration stays in memory until removed. Cleanup only affects lookup. It leaves existing logger references usable and does not cancel the work itself.
 
 Registrations belong to one logger root in one process. Across workers, replicas or restarts, carry the IDs in the job or request and recreate context at the destination.
-
-### Follow a media upload
-
-This runnable Node example follows an upload from `MediaController` through `MediaService` and `MediaRepo`, then back to the controller. A map stands in for the database. The controller owns the registration. The service and repository each look it up using the media ID they already need for the record.
-
-```js
-import { randomUUID } from 'node:crypto'
-import { createLogger } from 'obelisk-logger'
-
-const appLogger = createLogger({ format: 'json', timestamps: false })
-const controller = appLogger.child({ service: 'MediaController' })
-const service = appLogger.child({ service: 'MediaService' })
-const repo = appLogger.child({ service: 'MediaRepo' })
-const records = new Map()
-
-async function uploadMedia(file) {
-    const media_id = randomUUID()
-    return controller.withRegisteredChild({ media_id }, async upload => {
-        try {
-            upload.info('Upload started')
-            const media = await storeMedia(media_id, file)
-            upload.success('Upload complete')
-            return media
-        } catch (error) {
-            upload.error('Upload failed', error)
-            throw error
-        }
-    })
-}
-
-async function storeMedia(media_id, file) {
-    const logger = service.getChild('media_id', media_id) ?? service.child({ media_id })
-    logger.info('Reading file', { size_bytes: file.size })
-    const bytes = await file.arrayBuffer()
-    return createMedia({ id: media_id, size_bytes: bytes.byteLength })
-}
-
-function createMedia(input) {
-    const logger = repo.getChild('media_id', input.id) ?? repo.child({ media_id: input.id })
-    records.set(input.id, input)
-    logger.success('Media saved')
-    return input
-}
-
-// In Hono, honoLogger(appLogger) supplies the request context.
-const file = new File(['Sample upload'], 'example.txt')
-await appLogger.withContext({ request_id: 'req_91' }, () => uploadMedia(file))
-```
-
-All four events share `request_id` and `media_id`. The service name changes at each step. The controller awaits the database write inside `withRegisteredChild`. The registration is released even if reading the file fails.
-
-If a separate callback finishes the upload after the HTTP response, use [an explicit registration](#look-up-a-child-by-id) and include every ID the callback needs. A lookup restores the registered fields. It does not restore a previous request's async context.
 
 ## Printing and timing
 
