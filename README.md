@@ -2,8 +2,12 @@
 
 Readable terminal logs and structured JSON from the same calls. Print tables, time work, and follow a request through asynchronous services. The core uses Node built-ins and includes TypeScript declarations.
 
+## Install from GitHub
+
+Install the [1.0.0 release](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.0.0) with Node.js 22.12 or later. npm downloads the prebuilt package directly from GitHub. The npm registry release is pending.
+
 ```sh
-npm install obelisk-logger
+npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.0.0/obelisk-logger-1.0.0.tgz
 ```
 
 ```ts
@@ -39,7 +43,7 @@ Scenes are `everyday`, `compare`, `levels`, `requests`, `errors`, `tables`, `hea
 
 ## Everyday calls
 
-Use Node.js 22.12 or later. Both `import { log } from 'obelisk-logger'` and `const { log } = require('obelisk-logger')` work. Use `createLogger` to configure output and `child` to add context.
+Both `import { log } from 'obelisk-logger'` and `const { log } = require('obelisk-logger')` work. Use `createLogger` to configure output and `child` to add context.
 
 ![Original compact output and current output for the same messages and rows](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/compare.png)
 
