@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logger playground · Obelisk</title>
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" type="module"></script>
+</head>
+<body>
+    <header>
+        <h1><strong>Obelisk</strong> <span>/</span> Logger playground</h1>
+        <div class="actions">
+            <button form="settings" type="reset">Reset</button>
+            <button id="copyConfig" class="primary" disabled>Copy config</button>
+        </div>
+    </header>
+    <main>
+        <article>
+            <nav aria-label="Examples">
+                <button data-scene="everyday" aria-pressed="true">Everyday</button>
+                <button data-scene="compare">Before &amp; after</button>
+                <button data-scene="levels">Levels</button>
+                <button data-scene="requests">HTTP</button>
+                <button data-scene="errors">Errors</button>
+                <button data-scene="tables">Tables</button>
+                <button data-scene="headings">Headings</button>
+                <button data-scene="data">Data</button>
+                <button data-scene="tasks">Tasks</button>
+                <button data-scene="all">All</button>
+            </nav>
+            <div class="terminal">
+                <div id="screen" tabindex="0" aria-label="Logger output">
+                    <p class="notice">Rendering examples…</p>
+                </div>
+                <footer>
+                    <span id="status" role="status"></span>
+                    <button id="copyOutput" disabled>Copy output</button>
+                </footer>
+            </div>
+            <details id="config">
+                <summary>Configuration</summary>
+                <pre id="code"></pre>
+            </details>
+        </article>
+        <form id="settings" autocomplete="off">
+            <fieldset>
+                <legend>Format</legend>
+                <div class="formats">
+                    <label><input type="radio" name="format" value="compact" checked>Compact</label>
+                    <label><input type="radio" name="format" value="pretty">Pretty</label>
+                    <label><input type="radio" name="format" value="plain">Plain</label>
+                    <label><input type="radio" name="format" value="json">JSON</label>
+                </div>
+            </fieldset>
+            <label>Theme
+                <select name="theme">
+                    <option value="obelisk">Obelisk</option>
+                    <option value="minimal">Minimal</option>
+                    <option value="monochrome">Monochrome</option>
+                    <option value="light">Light</option>
+                    <option value="highContrast">High contrast</option>
+                    <option value="ascii">ASCII</option>
+                </select>
+            </label>
+            <label>Min. level
+                <select name="level">
+                    <option>trace</option>
+                    <option selected>debug</option>
+                    <option>info</option>
+                    <option>warn</option>
+                    <option>error</option>
+                    <option>fatal</option>
+                    <option>silent</option>
+                </select>
+            </label>
+            <label>Columns <input type="number" name="width" value="80" min="24" max="200"></label>
+            <div class="checks">
+                <label><input type="checkbox" name="timestamps" checked> Timestamps</label>
+                <label><input type="checkbox" name="icons" checked> Icons</label>
+                <label><input type="checkbox" name="colors" checked> Colors</label>
+                <label><input type="checkbox" name="ascii"> ASCII</label>
+            </div>
+            <details>
+                <summary>Context &amp; filters</summary>
+                <label>Name <input name="name" maxlength="32" placeholder="Orders"></label>
+                <label>Trace ID <input name="traceId" maxlength="48" placeholder="req_91"></label>
+                <label>Sample % <input type="number" name="samplePercent" min="0" max="100" value="100"></label>
+                <label><input type="checkbox" name="collapseRepeats"> Collapse repeats</label>
+            </details>
+            <details>
+                <summary>HTTP &amp; timing</summary>
+                <label><input type="checkbox" name="payloads"> Include sample payloads</label>
+                <label>Warn at (ms) <input type="number" name="warnMs" value="500" min="0" max="60000"></label>
+                <label>Error at (ms) <input type="number" name="errorMs" value="1500" min="0" max="60000"></label>
+                <label>Full bar (ms) <input type="number" name="maxMs" value="2000" min="1" max="60000"></label>
+                <label>Bar width <input type="number" name="barWidth" value="10" min="0" max="40"></label>
+                <label>Unit
+                    <select name="unit">
+                        <option>ms</option>
+                        <option>s</option>
+                        <option>auto</option>
+                    </select>
+                </label>
+            </details>
+            <details>
+                <summary>Data &amp; errors</summary>
+                <label>Redact <input name="redact" maxlength="180" placeholder="email, items.*.name"></label>
+                <label>Skip frames <input name="excludeFrames" maxlength="180" placeholder="examples.ts"></label>
+                <label><input type="checkbox" name="codeFrame"> Source excerpt</label>
+                <label>Stack frames <input type="number" name="maxFrames" value="5" min="0" max="20"></label>
+                <label>Depth <input type="number" name="maxDepth" value="6" min="0" max="12"></label>
+                <label>Array items <input type="number" name="maxArrayLength" value="30" min="0" max="100"></label>
+                <label>Object fields <input type="number" name="maxFields" value="50" min="0" max="100"></label>
+                <label>String length <input type="number" name="maxStringLength" value="1024" min="0" max="4096"></label>
+            </details>
+            <details id="palette">
+                <summary>Custom theme</summary>
+                <label>Badge
+                    <select id="badge">
+                        <option>success</option>
+                        <option>info</option>
+                        <option>warn</option>
+                        <option>error</option>
+                        <option>fatal</option>
+                        <option>log</option>
+                        <option>debug</option>
+                        <option>trace</option>
+                        <option>assert</option>
+                    </select>
+                </label>
+                <template>
+                    <fieldset>
+                        <label>Text <input maxlength="7" placeholder="#5BE6AF" pattern="#[a-fA-F0-9]{6}"></label>
+                        <label>Background <input name=".background" maxlength="7" placeholder="#11382F" pattern="#[a-fA-F0-9]{6}"></label>
+                        <label>Label <input name=".label" maxlength="16" placeholder="DONE"></label>
+                        <label>Icon <input name=".icon" maxlength="8" placeholder="✓"></label>
+                    </fieldset>
+                </template>
+                <label>Muted <input name="muted" maxlength="7" placeholder="#9CAEC6" pattern="#[a-fA-F0-9]{6}"></label>
+                <label>Strong <input name="strong" maxlength="7" placeholder="#EFF3FD" pattern="#[a-fA-F0-9]{6}"></label>
+                <label>Track <input name="track" maxlength="7" placeholder="#44556C" pattern="#[a-fA-F0-9]{6}"></label>
+            </details>
+        </form>
+    </main>
+</body>
+</html>
