@@ -1,3 +1,4 @@
+import type { LogLayout } from './logLayout.js'
 import { type LogLevel, logLevels } from './logLevel.js'
 import type { LogColor, LogTheme, LogThemeName } from './logTheme.js'
 
@@ -97,13 +98,14 @@ function levelColors(
 
 export function themePalette(
     theme: LogTheme,
-    ascii: boolean
+    ascii: boolean,
+    layout: LogLayout = 'dense'
 ) {
 
     const preset = theme.extends ?? 'obelisk'
     let muted = '156;174;198'
     let strong = '239;243;253'
-    let track = '68;85;108'
+    let track = layout === 'hono' && preset === 'obelisk' ? '50;65;87' : '68;85;108'
 
     if (preset === 'light') {
 

@@ -1,7 +1,8 @@
 import { STATUS_CODES } from 'node:http'
 
+import { honoTable } from './honoTable.js'
 import type { LogStyle } from './logFormat.js'
-import { errorFields, formatValue, isSanitizedError } from './logValues.js'
+import { errorFields, formatValue, honoText, isSanitizedError } from './logValues.js'
 import type { LogEvent } from './models/logEvent.js'
 import type { LogOutputFormat } from './models/logOutputFormat.js'
 import type { RequestLog } from './models/requestLog.js'
@@ -89,6 +90,29 @@ function eventScope(
 }
 
 // **************************************
+// MARK: - HONO COMPACT MESSAGE
+// **************************************
+
+function honoMessage(style: LogStyle, event: LogEvent, time: string): string {
+
+    const { message, data = [], traceId } = event
+    const { label, details } = eventScope(style, event)
+    const text = honoText(message, data)
+    const trace = traceId ? style.muted(`  ${style.ascii ? '-' : '·'}  ${traceId}`) : ''
+    const badge = style.badge(event.level)
+    const body = [label, text, details].filter(Boolean).join('  ')
+    const line = `${badge}  ${body}${time ? '  ' + time : ''}${trace}`
+    const lines = line.split(/\n+/)
+
+    if (lines.every(row => style.length(row) <= style.width)) {
+        return lines.join('\n' + style.muted(style.ascii ? '   |  ' : '   │  '))
+    }
+
+    return compactRows(style, [badge, label, text, details, style.muted(traceId ?? '')], time)
+
+}
+
+// **************************************
 // MARK: - ERROR DETAILS
 // **************************************
 
@@ -133,10 +157,6 @@ function requestFields(
 
     const fields: [string, string][] = []
 
-    if (request.errorId && request.errorId !== request.requestId) {
-        fields.push(['error ID', style.paint('error', request.errorId)])
-    }
-
     if (request.query !== undefined) {
         fields.push(['query', formatValue(request.query)])
     }
@@ -151,6 +171,52 @@ function requestFields(
 
     if (request.source) {
         fields.push(['source', style.muted(request.source)])
+    }
+
+    return fields
+
+}
+
+// **************************************
+// MARK: - REQUEST ERROR DETAILS
+// **************************************
+
+function requestErrorFields(
+    style: LogStyle,
+    request: RequestLog,
+    reason: string
+): [string, string][] {
+
+    const { error } = request
+    const hono = style.layout === 'hono'
+    const fields: [string, string][] = []
+
+    if (error === undefined) {
+        return fields
+    }
+
+    if (!isSanitizedError(error)) {
+        return [[hono ? 'cause' : 'error', formatValue(error)]]
+    }
+
+    for (const [key, value] of styledErrorFields(style, error)) {
+
+        if (key === 'source' && request.source) {
+            continue
+        }
+
+        if (hono && key === 'error') {
+
+            if (error.message.toLowerCase() !== reason.toLowerCase()) {
+                fields.push(['cause', value])
+            }
+
+            continue
+
+        }
+
+        fields.push([hono && key === 'cause' ? 'caused by' : key, value])
+
     }
 
     return fields
@@ -174,65 +240,110 @@ function renderRequest(
     const reason = STATUS_CODES[status] ?? 'Unknown status'
     const { label, details } = eventScope(style, event)
     const latency = style.latency(durationMs)
-    const trace = traceId && traceId !== requestId && traceId !== request.errorId ? traceId : ''
-    const fields = requestFields(style, request)
+    const hono = style.layout === 'hono'
+    const errorId = request.errorId !== requestId ? request.errorId : undefined
+    const showRequestId = format === 'pretty' || status >= 400 || Boolean(request.errorId)
+    const sharedTrace = traceId === errorId || (traceId === requestId && (showRequestId || !hono))
+    const trace = sharedTrace ? undefined : traceId
+    const methodLabel = hono || format !== 'pretty' ? style.pad(method, 6) : method
+    const verb = style.paint('info', methodLabel, { bold: hono })
+    const routeWidth = hono ? Math.min(22, Math.max(10, style.width - 52)) : 22
+    const fields: [string, string][] = []
+    const payload = requestFields(style, request)
 
     if (details) {
-        fields.push(['context', details])
+        payload.push(['context', details])
     }
 
     if (format === 'pretty') {
 
-        fields.unshift(
-            ['status', style.paint(level, `${status} ${reason}`)],
+        fields.push(
+            ['status', style.paint(level, `${status} ${reason}`, { bold: hono })],
             ['latency', latency],
             ['request', style.strong(requestId)]
         )
 
+        if (errorId) {
+            fields.push([hono ? 'error' : 'error ID', style.paint('error', errorId, { bold: hono })])
+        }
+
         if (trace) {
-            fields.push(['trace', style.muted(trace)])
-        }
-
-        if (isSanitizedError(error)) {
-
-            for (const [key, value] of styledErrorFields(style, error)) {
-
-                if (key === 'source' && request.source) {
-                    continue
-                }
-
-                fields.push([key, value])
-
+            const row: [string, string] = ['trace', style.muted(trace)]
+            if (hono) {
+                fields.push(row)
+            } else {
+                payload.push(row)
             }
-
-        } else if (error !== undefined) {
-            fields.push(['error', formatValue(error)])
         }
 
-        const endpoint = [label, style.paint('info', method), style.strong(route)].filter(Boolean).join(' ')
+        fields.push(...payload)
+        fields.push(...requestErrorFields(style, request, reason))
+
+        const path = style.strong(hono && time ? style.pad(route, routeWidth) : route)
+        const endpoint = [label, verb, path].filter(Boolean).join(' ')
         return style.tree(level, endpoint, fields, time)
 
     }
 
     const badge = style.badge(level, String(status))
-    const verb = style.paint('info', style.pad(method, 6))
     const available = style.width - style.length(badge + verb + latency + time + label) - 9
-    const path = style.strong(style.pad(route, Math.min(22, Math.max(0, available))))
+    const path = style.strong(style.pad(route, Math.min(routeWidth, Math.max(0, available))))
     const header = compactRows(style, [badge, label, `${verb} ${path}`, latency], time)
     const rows = [header]
 
-    if (status >= 400 || request.errorId) {
-        fields.unshift([reason, requestId])
+    if (hono) {
+
+        const ids: string[] = []
+
+        if (showRequestId) {
+            ids.push(style.paint(level, reason), style.muted(requestId))
+        }
+
+        if (errorId) {
+            ids.push(style.paint('error', errorId, { bold: true }))
+        }
+
+        if (trace) {
+            ids.push(style.muted(`trace ${trace}`))
+        }
+
+        if (ids.length) {
+            const prefix = style.muted(style.ascii ? '   +- ' : '   └─ ')
+            const line = ids.join(style.muted(style.ascii ? '  -  ' : '  ·  '))
+            rows.push(prefix + style.wrap(line, style.width - 6).join('\n      '))
+        }
+
+    } else {
+
+        if (showRequestId) {
+            fields.push([reason, requestId])
+        }
+
+        if (errorId) {
+            fields.push(['error ID', style.paint('error', errorId)])
+        }
+
+        if (trace) {
+            payload.push(['trace', trace])
+        }
+
     }
 
-    if (trace) {
-        fields.push(['trace', trace])
-    }
+    fields.push(...payload)
 
     if (isSanitizedError(error)) {
 
-        const errorLabel = error.code !== undefined ? `error ${formatValue(error.code, false)}` : 'error'
-        fields.push([errorLabel, error.message || error.name])
+        if (hono && error.code === undefined) {
+
+            if (error.message && error.message.toLowerCase() !== reason.toLowerCase()) {
+                const firstLine = error.message.split('\n')[0] ?? ''
+                rows.push('      ' + style.muted(style.fit(firstLine, style.width - 6)))
+            }
+
+        } else {
+            const errorLabel = error.code !== undefined ? `error ${formatValue(error.code, false)}` : 'error'
+            fields.push([errorLabel, error.message || error.name])
+        }
 
         if (error.cause !== undefined) {
             fields.push(['cause', style.paint('warn', formatValue(error.cause, false))])
@@ -304,11 +415,29 @@ export function renderEvent(
         return message
     }
 
+    const time = style.muted(event.time?.slice(11, 23) ?? '')
+
+    if (kind === 'table' && style.layout === 'hono' && data.length === 1) {
+
+        const table = honoTable(style, data[0])
+
+        if (table) {
+            const badge = style.badge('debug', 'TABLE  ')
+            const trace = traceId ? style.muted(`  ·  ${traceId}`) : ''
+            const header = compactRows(style, [badge], time + trace)
+            return header + '\n' + table
+        }
+
+    }
+
     if (kind && kind !== 'timer' && kind !== 'step' && kind !== 'progress' && kind !== 'spinner') {
         return renderWidget(style, kind, data)
     }
 
-    const time = style.muted(event.time?.slice(11, 23) ?? '')
+    if (!kind && style.layout === 'hono' && format === 'compact') {
+        return honoMessage(style, event, time)
+    }
+
     const { label, details } = eventScope(style, event)
     const progress = kind === 'progress' ? progressBar(style, event.current ?? 0, event.total ?? 0) : ''
     const elapsed = durationMs !== undefined && !progress ? style.latency(durationMs) : ''

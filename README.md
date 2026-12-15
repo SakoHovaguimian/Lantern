@@ -29,7 +29,8 @@ Run `npx obelisk-logs` after installing the package and open [the local playgrou
 
 | Try it | Command |
 | --- | --- |
-| Replay the same calls with captured original output | `npx obelisk-logs --terminal --scene=compare` |
+| Compare five calls with the original Hono Template | `npx obelisk-logs --terminal --scene=compare --format=pretty --layout=hono` |
+| Compare both layouts with the same HTTP traffic | `npx obelisk-logs --terminal --scene=requests --format=pretty --layout=hono --layout=dense` |
 | Print the catalog | `npx obelisk-logs --terminal --level=trace` |
 | Compare six themes and four formats for each example | `npx obelisk-logs --all --scene=all --level=trace` |
 | Cross two widths with both icon settings | `npx obelisk-logs --terminal --scene=everyday --width=42 --width=80 --icons=true --icons=false` |
@@ -47,7 +48,16 @@ Both `import { log } from 'obelisk-logger'` and `const { log } = require('obelis
 
 ![Original compact output and current output for the same messages and rows](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/compare.png)
 
-The original capture uses the old palette and Node table. The current renderer keeps the object fields, right-aligns numbers and drops the implicit row index. It prints a single newline after each entry. Use `log.space()` where a visual break helps.
+The playground opens in **Pretty** with the **Hono Template** layout. Open [Compare](http://127.0.0.1:4317/?scene=compare&format=pretty&layout=hono&width=80) to switch between the live renderer and the December 14 capture. “Exact match” means the sample output including spaces and color codes is identical. The reference uses 80 columns, the original colors and icons, and a fixed clock.
+
+| Logger settings | Text output |
+| --- | --- |
+| `createLogger({ format: 'pretty' })` | Hono Template trees with aligned HTTP methods, paths, status and timing fields. |
+| `createLogger({ layout: 'hono' })` | Original Compact badges and spacing. When a message accompanies an object, the object stays on the structured event and is hidden in the text. |
+| `createLogger()` | Dense Compact lines with inline object fields and adaptive tables. This remains the library default. |
+| `createLogger({ format: 'pretty', layout: 'dense' })` | Trees with a single newline between entries and adaptive tables. |
+
+Hono Template uses indexed Node tables for simple data that fits the terminal. Titles, selected columns, nested rows and narrow widths use the adaptive table renderer. Plain and JSON output ignore `layout`. HTTP payloads still require `payloads: true`.
 
 ```ts
 import { createLogger } from 'obelisk-logger'

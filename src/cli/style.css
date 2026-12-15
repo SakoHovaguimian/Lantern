@@ -89,6 +89,22 @@ nav button[aria-pressed="true"] { color: var(--accent); border-color: var(--acce
     background: var(--screen);
 }
 
+#comparison:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    background: #171c24;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+#comparison .formats label { white-space: nowrap; padding: 5px 12px; }
+#match.identical { color: var(--accent); }
+
 #screen {
     padding: clamp(16px, 2.1vw, 34px);
     height: clamp(380px, calc(100dvh - 334px), 940px);
@@ -108,7 +124,34 @@ pre {
     margin: 0;
     font: 14px/1.25 var(--mono);
     font-variant-ligatures: none;
+    line-height: round(up, 1.25em, 1px);
     tab-size: 4;
+}
+
+.badge-run, .meter, .meter-track {
+    display: inline-block;
+    vertical-align: top;
+    height: 1lh;
+}
+
+.meter, .meter-track {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+}
+
+.meter::before {
+    content: "";
+    position: absolute;
+    inset: 15% var(--remainder) 15% 0;
+    background: currentColor;
+}
+
+.meter-track::before {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: currentColor;
 }
 
 .wide { display: inline-block; width: 2ch; text-align: center; }
@@ -150,6 +193,8 @@ legend { padding: 0; font-weight: 600; margin-bottom: 12px; }
 .formats label:has(:checked) { background: #2c3745; color: var(--text); }
 .formats label:has(:focus-visible) { outline: 2px solid var(--accent); }
 label { color: #c1ccdb; font-size: 13px; margin-bottom: 12px; }
+#layout[hidden] { display: none; }
+#compactHint { font-size: 12px; margin: -4px 0 14px; color: var(--muted); }
 label:has(input[type=checkbox]) { justify-content: flex-start; }
 select, input:not([type]) { width: 158px; }
 input[type=number] { width: 90px; font-family: var(--mono); }
@@ -199,4 +244,38 @@ summary:hover { color: var(--accent); }
     nav { gap: 4px 15px; margin-bottom: 13px; }
     pre { font-size: 12px; }
     footer { padding: 8px 12px; }
+}
+
+/* Preserve selectable text and use identical strokes across adjacent rows. */
+.joint {
+    --stroke: 2px;
+    display: inline-block;
+    vertical-align: top;
+    position: relative;
+    font-weight: normal;
+    width: 2ch;
+    height: 1lh;
+    -webkit-text-fill-color: transparent;
+}
+.joint::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 .5ch;
+    border-left: var(--stroke) solid currentColor;
+}
+.joint.start::before {
+    top: 50%;
+    border-top: var(--stroke) solid;
+    border-top-left-radius: 6px;
+}
+.joint.end::before {
+    bottom: 50%;
+    border-bottom: var(--stroke) solid;
+    border-bottom-left-radius: 6px;
+}
+.joint.line::before {
+    left: 0;
+    top: 50%;
+    border: 0;
+    border-top: var(--stroke) solid;
 }

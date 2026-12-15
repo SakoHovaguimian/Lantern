@@ -4,6 +4,7 @@ import { stripVTControlCharacters } from 'node:util'
 import { createLogger, createStyle, type PrettyLoggerOptions } from '../index.js'
 
 import { checkoutError, demoSource } from './checkout.js'
+import * as honoReference from './honoReference.js'
 
 type Logger = ReturnType<typeof createLogger>
 
@@ -45,23 +46,25 @@ const order = {
     ],
 }
 
-// Captured compact output from the original logger. The clock below replays these calls.
-const originalOutput = `\x1b[1;38;2;137;202;255;48;2;20;48;74m i INFO    \x1b[0m  Order saved  \x1b[38;2;156;174;198m16:15:48.986\x1b[0m
-
-\x1b[1;38;2;255;203;107;48;2;65;47;20m ! WARNING \x1b[0m  Retrying  \x1b[38;2;156;174;198m16:15:48.987\x1b[0m
-
-\x1b[1;38;2;200;165;255;48;2;49;33;71m ◇ TABLE   \x1b[0m  \x1b[38;2;156;174;198m16:15:48.988\x1b[0m
-┌─────────┬─────────┬────────┐
-│ (index) │ orderId │ status │
-├─────────┼─────────┼────────┤
-│ 0       │ \x1b[33m42\x1b[39m      │ \x1b[32m'new'\x1b[39m  │
-│ 1       │ \x1b[33m43\x1b[39m      │ \x1b[32m'sent'\x1b[39m │
-└─────────┴─────────┴────────┘`
-
 function compare(log: Logger) {
 
     log.info('Order saved', { orderId: 42, itemCount: 3 })
     log.warn('Retrying', { attempt: 2, maxAttempts: 3 })
+    log.request({
+        method: 'POST',
+        route: '/api/orders',
+        requestId: 'req_92',
+        status: 201,
+        durationMs: 730.5,
+    })
+    log.request({
+        method: 'GET',
+        route: '/api/payments',
+        requestId: 'req_93',
+        errorId: 'err_7',
+        status: 503,
+        durationMs: 1860,
+    })
     log.table(orders)
 
 }
@@ -296,8 +299,10 @@ export async function preview(options: PrettyLoggerOptions, scene: string) {
     if (scene === 'compare') {
 
         const showColors = options.format !== 'plain' && createStyle({ colors: options.colors }).colors
+        const mode = options.format === 'pretty' ? 'pretty' : 'compact'
+        const originalOutput = honoReference[mode]
         const output = showColors ? originalOutput : stripVTControlCharacters(originalOutput)
-        sections.push({ name: 'Original compact output', output })
+        sections.push({ name: `Hono Template · December 14 · ${mode}`, output })
 
     }
 
@@ -323,7 +328,7 @@ export async function preview(options: PrettyLoggerOptions, scene: string) {
 
         await examples[name](logger)
         await logger.flush()
-        sections.push({ name: name === 'compare' ? 'Current output' : name, output })
+        sections.push({ name: name === 'compare' ? 'Obelisk Logger · Live preview' : name, output })
 
     }
 

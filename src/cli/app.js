@@ -4,6 +4,9 @@ const status = document.querySelector('#status')
 const code = document.querySelector('#code')
 const copyConfig = document.querySelector('#copyConfig')
 const copyOutput = document.querySelector('#copyOutput')
+const comparison = document.querySelector('#comparison')
+const matchStatus = document.querySelector('#match')
+const live = comparison.querySelector('[value="live"]')
 const palette = document.querySelector('#palette')
 const badge = document.querySelector('#badge')
 const examples = document.querySelectorAll('[data-scene]')
@@ -17,10 +20,31 @@ let pending
 let update
 let copyText
 
-// The browser's fallback font may allocate less than two terminal cells for a wide glyph.
 function appendText(parent, text) {
 
-    const wide = /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}\p{Emoji_Presentation}]/u
+    // Draw tree joints on one grid even when bold and regular glyphs use different fonts.
+    let cursor = 0
+
+    for (const match of text.matchAll(/^(╭─|╰─|│ |──)(?= )/gm)) {
+
+        appendGlyphs(parent, text.slice(cursor, match.index))
+        const joint = document.createElement('span')
+        const shape = { '╭─': 'start', '╰─': 'end', '│ ': 'stem', '──': 'line' }
+        joint.className = 'joint ' + shape[match[0]]
+        joint.textContent = match[0]
+        parent.append(joint)
+        cursor = match.index + 2
+
+    }
+
+    appendGlyphs(parent, text.slice(cursor))
+
+}
+
+// The browser's fallback font may allocate less than two terminal cells for a wide glyph.
+function appendGlyphs(parent, text) {
+
+    const wide = /[\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}\p{Script=Hangul}\p{Emoji_Presentation}\ufe0f\u20e3]/u
 
     if (!wide.test(text)) {
 
@@ -53,10 +77,13 @@ function appendText(parent, text) {
 // The logger emits RGB SGR runs. Keep their contents as text, including HTML-like input.
 function terminalText(output) {
 
-    // Native console.table in the original capture used the terminal's green and yellow.
+    // Node's console.table uses the terminal's standard colors.
     const textRuns = output
         .replaceAll('\x1b[32m', '\x1b[38;2;109;204;116m')
         .replaceAll('\x1b[33m', '\x1b[38;2;223;189;78m')
+        .replaceAll('\x1b[90m', '\x1b[38;2;156;174;198m')
+        .replaceAll('\x1b[1m', '\x1b[1;38;2;239;243;253m')
+        .replaceAll('\x1b[22m', '\x1b[0m')
         .replaceAll('\x1b[39m', '\x1b[0m')
 
     const pre = document.createElement('pre')
@@ -74,7 +101,23 @@ function terminalText(output) {
             span.style.fontWeight = 'bold'
         }
 
+        if (/^█*[▏▎▍▌▋▊▉█]$/u.test(text)) {
+
+            // Keep fractional blocks on the same cell grid as the adjacent track.
+            const eighths = '▏▎▍▌▋▊▉█'.indexOf(text.at(-1)) + 1
+            span.className = 'meter'
+            span.style.width = text.length + 'ch'
+            span.style.setProperty('--remainder', (8 - eighths) / 8 + 'ch')
+
+        }
+
+        if (cursor === match.index && /^─+$/u.test(text) && pre.lastElementChild?.classList.contains('meter')) {
+            span.className = 'meter-track'
+            span.style.width = text.length + 'ch'
+        }
+
         if (background) {
+            span.className = 'badge-run'
             span.style.backgroundColor = `rgb(${background.replaceAll(';', ',')})`
         }
 
@@ -112,6 +155,7 @@ function parameters() {
 
 function showNotice(message) {
 
+    comparison.hidden = true
     const notice = document.createElement('p')
     notice.className = 'notice'
     notice.textContent = message
@@ -144,6 +188,20 @@ function showThemeDefaults(defaults) {
 
 }
 
+function showComparison() {
+
+    const [reference, preview] = screen.children
+    reference.hidden = live.checked
+    preview.hidden = !live.checked
+    screen.classList.toggle('light', live.checked && form.elements.theme.value === 'light')
+    const visible = live.checked ? preview : reference
+    copyText = visible.textContent
+    copyOutput.disabled = visible.classList.contains('notice')
+
+}
+
+comparison.addEventListener('change', showComparison)
+
 function render({ sections, options, palette: defaults }) {
 
     const display = document.createDocumentFragment()
@@ -156,7 +214,7 @@ function render({ sections, options, palette: defaults }) {
             continue
         }
 
-        if (sections.length > 1) {
+        if (sections.length > 1 && scene !== 'compare') {
 
             const label = document.createElement('h2')
             label.textContent = name[0].toUpperCase() + name.slice(1)
@@ -164,12 +222,11 @@ function render({ sections, options, palette: defaults }) {
 
         }
 
-        if (output && (scene !== 'compare' || hasOutput)) {
-            records.push(output)
-        }
-
+        records.push(output)
         hasOutput = true
-        display.append(terminalText(output || 'No matching logs.'))
+        const terminal = terminalText(output || 'No matching logs.')
+        terminal.classList.toggle('notice', !output)
+        display.append(terminal)
 
     }
 
@@ -182,10 +239,23 @@ function render({ sections, options, palette: defaults }) {
     }
 
     code.textContent = `import { createLogger } from 'obelisk-logger'\n\nconst log = createLogger(${JSON.stringify(options, null, 4)})`
-    status.textContent = `${options.width} columns · ${options.format}`
+    document.querySelector('#layout').hidden = !options.layout
+    document.querySelector('#compactHint').hidden = options.format !== 'compact' || options.layout !== 'hono'
+    const layout = options.layout === 'hono' ? 'Hono Template' : 'Dense'
+    status.textContent = `${options.width} columns · ${options.format}` + (options.layout ? ' · ' + layout : '')
     copyConfig.disabled = false
-    copyText = options.format === 'json' ? records.join('') : screen.innerText
-    copyOutput.disabled = !hasOutput || !copyText
+    comparison.hidden = scene !== 'compare'
+
+    if (scene === 'compare') {
+        const identical = sections[0].output === sections[1].output
+        matchStatus.textContent = identical ? '✓ Exact match' : 'Output differs'
+        matchStatus.classList.toggle('identical', identical)
+        live.checked = true
+        showComparison()
+    } else {
+        copyText = options.format === 'json' ? records.join('') : screen.innerText
+        copyOutput.disabled = !hasOutput || !copyText
+    }
 
 }
 

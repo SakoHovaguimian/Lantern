@@ -41,6 +41,36 @@ function inspectValue(
 }
 
 // **************************************
+// MARK: - HONO COMPACT TEXT
+// **************************************
+
+// Hide extra object arguments only in the text view. Transports retain the complete event.
+export function honoText(message: string | undefined, data: unknown[]): string {
+
+    const values = message === undefined ? data : [message, ...data]
+    const parts: string[] = []
+
+    for (const value of values) {
+
+        if (typeof value === 'object' && !isSanitizedError(value)) {
+
+            if (!message) {
+                parts.push(inspectValue(value, false))
+            }
+
+            continue
+
+        }
+
+        parts.push(formatValue(value, false).trim())
+
+    }
+
+    return parts.filter(Boolean).join(' ')
+
+}
+
+// **************************************
 // MARK: - COMPACT FIELD
 // **************************************
 

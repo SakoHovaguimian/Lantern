@@ -1,8 +1,9 @@
 import type { LatencyOptions } from './models/latencyOptions.js'
 import type { LogColorOptions } from './models/logColorOptions.js'
+import type { LogLayout } from './models/logLayout.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { LogStyleOptions } from './models/logStyleOptions.js'
-import type { LogTheme } from './models/logTheme.js'
+import type { LogTheme, LogThemeName } from './models/logTheme.js'
 import { themePalette } from './models/themePalette.js'
 import { textWidth, wrapText } from './textWidth.js'
 
@@ -57,6 +58,8 @@ export function createStyle(options: LogStyleOptions = {}): LogStyle {
 
 export class LogStyle {
 
+    readonly layout: LogLayout
+    readonly theme: LogThemeName
     readonly width: number
     readonly ascii: boolean
     readonly icons: boolean
@@ -76,7 +79,9 @@ export class LogStyle {
         this.ascii = options.ascii ?? theme.extends === 'ascii'
         this.icons = options.icons ?? theme.extends !== 'minimal'
         this.colors = options.colors ?? useColor
-        this.palette = themePalette(theme, this.ascii)
+        this.layout = options.layout ?? 'dense'
+        this.theme = theme.extends ?? 'obelisk'
+        this.palette = themePalette(theme, this.ascii, this.layout)
         this.timings = options.latency ?? {}
 
     }
@@ -167,9 +172,10 @@ export class LogStyle {
 
     paint(
         level: LogLevel,
-        value: string
+        value: string,
+        options?: LogColorOptions
     ): string {
-        return this.color(this.palette.levels[level].color, value)
+        return this.color(this.palette.levels[level].color, value, options)
     }
 
     // **************************************
@@ -257,7 +263,8 @@ export class LogStyle {
         const line = this.ascii ? '--' : '──'
         const branch = this.paint(level, this.ascii ? '|  ' : '│  ')
         const lastBranch = this.paint(level, this.ascii ? '+- ' : '╰─ ')
-        const labelWidth = Math.min(Math.max(8, this.width - 15), Math.max(11, textWidth(title) + 2))
+        const titleWidth = textWidth(title) + (this.layout === 'hono' ? 1 : 2)
+        const labelWidth = Math.min(Math.max(8, this.width - 15), Math.max(11, titleWidth))
         const levelName = textWidth(title) < labelWidth ? title : this.palette.levels[level].title
         const label = this.pad(this.fit(levelName, labelWidth - 1), labelWidth)
         const heading = `${fields.length ? corner : line} ${label}`

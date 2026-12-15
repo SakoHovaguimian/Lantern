@@ -19,7 +19,7 @@
         <article>
             <nav aria-label="Examples">
                 <button data-scene="everyday" aria-pressed="true">Everyday</button>
-                <button data-scene="compare">Before &amp; after</button>
+                <button data-scene="compare">Compare</button>
                 <button data-scene="levels">Levels</button>
                 <button data-scene="requests">HTTP</button>
                 <button data-scene="errors">Errors</button>
@@ -30,6 +30,13 @@
                 <button data-scene="all">All</button>
             </nav>
             <div class="terminal">
+                <div id="comparison" hidden>
+                    <div class="formats" role="group" aria-label="Comparison source">
+                        <label><input type="radio" name="source" value="live" checked>Live preview</label>
+                        <label><input type="radio" name="source" value="original">Hono · Dec 14</label>
+                    </div>
+                    <span id="match" role="status"></span>
+                </div>
                 <div id="screen" tabindex="0" aria-label="Logger output">
                     <p class="notice">Rendering examples…</p>
                 </div>
@@ -47,12 +54,19 @@
             <fieldset>
                 <legend>Format</legend>
                 <div class="formats">
-                    <label><input type="radio" name="format" value="compact" checked>Compact</label>
-                    <label><input type="radio" name="format" value="pretty">Pretty</label>
+                    <label><input type="radio" name="format" value="compact">Compact</label>
+                    <label><input type="radio" name="format" value="pretty" checked>Pretty</label>
                     <label><input type="radio" name="format" value="plain">Plain</label>
                     <label><input type="radio" name="format" value="json">JSON</label>
                 </div>
             </fieldset>
+            <label id="layout">Layout
+                <select name="layout">
+                    <option value="hono">Hono Template</option>
+                    <option value="dense">Dense</option>
+                </select>
+            </label>
+            <p id="compactHint" hidden>Hono Compact hides extra object arguments. Choose Pretty or Dense to see them.</p>
             <label>Theme
                 <select name="theme">
                     <option value="obelisk">Obelisk</option>

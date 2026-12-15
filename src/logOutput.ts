@@ -5,6 +5,7 @@ import { createStyle, type LogStyle } from './logFormat.js'
 import { renderEvent } from './logRenderer.js'
 import { cleanText, sanitize } from './logValues.js'
 import type { LogDetails, LogEvent } from './models/logEvent.js'
+import { resolveLayout, type LogLayout } from './models/logLayout.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { LogOutputFormat } from './models/logOutputFormat.js'
 import { severity } from './models/logThreshold.js'
@@ -14,6 +15,7 @@ export class LogOutput {
 
     readonly options: PrettyLoggerOptions
     readonly format: LogOutputFormat
+    private readonly layout: LogLayout
     readonly context = new AsyncLocalStorage<Record<string, unknown>>()
     readonly live: boolean
     private readonly traceId?: string
@@ -28,6 +30,7 @@ export class LogOutput {
 
         this.options = options
         this.format = options.format ?? (options.verbose ? 'pretty' : 'compact')
+        this.layout = resolveLayout(this.format, options.layout)
         const traceId = options.traceId || (options.useTraceId ? randomUUID() : undefined)
         this.traceId = traceId && options.useTraceId !== false ? cleanText(traceId) : undefined
 
@@ -63,6 +66,7 @@ export class LogOutput {
 
         const style = createStyle({
             ...this.options,
+            layout: this.layout,
             width,
             ascii: plain || this.options.ascii,
             icons: plain ? false : this.options.icons ?? this.options.useIcons,
@@ -270,7 +274,8 @@ export class LogOutput {
 
         const stream = severity[event.level] >= severity.warn ? 'stderr' : 'stdout'
         const rendered = this.format === 'json' ? JSON.stringify(event) : renderEvent(event, this.style(stream), this.format)
-        const text = rendered + '\n'
+        const separate = this.layout === 'hono' && !event.kind && !event.repetitions
+        const text = rendered + (separate ? '\n\n' : '\n')
         this.clearPreview()
 
         if (this.options.write) {

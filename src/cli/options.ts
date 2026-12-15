@@ -2,6 +2,7 @@ import {
     defineTheme,
     latencyUnits,
     logFormats,
+    logLayouts,
     type LogLevel,
     type LogTheme,
     type LogThemeName,
@@ -10,6 +11,7 @@ import {
     type PrettyLoggerOptions,
 } from '../index.js'
 import { logLevels } from '../models/logLevel.js'
+import { resolveLayout } from '../models/logLayout.js'
 
 import { sceneNames } from './examples.js'
 
@@ -100,10 +102,15 @@ export function readPreview(params: URLSearchParams) {
     const scene = choice(params.get('scene'), [...sceneNames, 'all'], 'everyday')
     const colors = params.has('colors') ? params.get('colors') === 'true' : undefined
     const samplePercent = numberOption(params.get('samplePercent'), 100, 0, 100)
+    const format = choice(params.get('format'), logFormats, 'compact')
+    const layout = format === 'compact' || format === 'pretty'
+        ? choice(params.get('layout'), logLayouts, resolveLayout(format))
+        : undefined
 
     const options: PrettyLoggerOptions = {
         theme: configureTheme(theme, params),
-        format: choice(params.get('format'), logFormats, 'compact'),
+        format,
+        layout,
         level: choice(params.get('level'), logThresholds, 'debug'),
         width: numberOption(params.get('width'), 80, 24, 200),
         icons: params.has('icons') ? params.get('icons') !== 'false' : undefined,

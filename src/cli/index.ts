@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 
-import { logFormats, logThemeNames } from '../index.js'
+import { logFormats, logLayouts, logThemeNames } from '../index.js'
 import { themePalette } from '../models/themePalette.js'
 
 import { handleClosedPipe } from './cliOutput.js'
@@ -44,7 +44,7 @@ function serve(port: number) {
 
                 const { options, scene, theme } = readPreview(searchParams)
                 const sections = await preview(options, scene)
-                const palette = themePalette({ extends: theme }, options.ascii ?? theme === 'ascii')
+                const palette = themePalette({ extends: theme }, options.ascii ?? theme === 'ascii', options.layout)
                 response.setHeader('Content-Type', 'application/json')
                 response.end(JSON.stringify({ sections, options, palette }))
 
@@ -174,13 +174,14 @@ for (const arg of process.argv.slice(2)) {
 if (params.has('help')) {
 
     console.log(`obelisk-logs [--port=4317]
-obelisk-logs --terminal [--scene=all] [--format=compact] [--theme=obelisk] [--width=80]
+obelisk-logs --terminal [--scene=all] [--format=pretty] [--layout=hono] [--theme=obelisk] [--width=80]
 obelisk-logs --all [--scene=everyday]
 obelisk-logs --live
 
 Scenes    ${sceneNames.join(', ')}, all
 Themes    ${logThemeNames.join(', ')}
 Formats   ${logFormats.join(', ')}
+Layouts   ${logLayouts.join(', ')}
 
 Repeat a flag to render every combination of the supplied values.
 Use the playground to try combinations. Its query parameters also work as --name=value flags.`)
