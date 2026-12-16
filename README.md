@@ -1,5 +1,5 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/Assets/Lantern.png" width="96" alt="A golden lantern with a four-pointed star inside its flame">
+    <img src="https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/Assets/Lantern.png" width="168" alt="A golden lantern with a four-pointed star inside its flame">
 </p>
 
 <h1 align="center">Lantern</h1>
@@ -17,21 +17,17 @@ npm install lantern-logger
 <details>
 <summary>Install from GitHub instead</summary>
 
-To pin [Lantern 1.2.2](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.2), install the release archive directly.
+To pin [Lantern 1.2.3](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.3), install the release archive directly.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.2/lantern-logger-1.2.2.tgz
+npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.3/lantern-logger-1.2.3.tgz
 ```
 
 </details>
 
-## Pretty mode
+![Lantern compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/everyday.png)
 
-![Lantern pretty logs for two Hono requests. A cache miss takes 588 ms and a hit takes 114 ms. Each cache entry shares a request ID with its HTTP summary.](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/pretty.png)
-
-Follow each request ID from the cache log to the HTTP response. The first request fills the cache and the second reads from it. The [Hono example](https://github.com/SakoHovaguimian/Lantern/blob/main/examples/notification-cache.mjs) uses `format: 'pretty'`, `level: 'trace'` and `payloads: true` with sample data and simulated delays.
-
-Run `node examples/notification-cache.mjs` from a [built checkout](#local-development) to see it in your terminal.
+Lantern uses compact output by default. Switch to [pretty mode](#pretty-mode) to see request details on separate lines.
 
 ## Quick start
 
@@ -105,8 +101,6 @@ Try `GET /api/users?role=member`. The wrapper records the status Next.js signals
 
 Both examples share the request ID with service calls that use the same logger or its children. Tables log at info level, so the debug guard keeps the sample rows out of production logs with this configuration. When using real data, pass only fields you intend to log. The `columns` option controls display.
 
-![Lantern compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/everyday.png)
-
 <details>
 <summary>Upgrading from a version before 1.2.0</summary>
 
@@ -139,6 +133,14 @@ Run `npx lantern-logs` after installing the package and open [the local playgrou
 | Measure rendering without terminal writes | `npx lantern-logs-bench` |
 
 Scenes are `everyday`, `compare`, `levels`, `requests`, `context`, `registry`, `errors`, `tables`, `headings`, `data`, `tasks` and `all`. Repeat any preview flag to print every combination of its values with the other repeated flags. The `--all` switch selects every built-in theme and format. Combination labels go to stderr. The page exposes the visual settings, including individual badge colors, icons, labels, latency thresholds, width, filters and data limits. Pass its query parameters as `--name=value` flags. For example, try `--timestamps=false --icons=false --barWidth=0 --warnMs=250 --success.label=DONE`. Runtime callbacks and destinations stay in code.
+
+### Pretty mode
+
+![Lantern pretty logs for two Hono requests. A cache miss takes 588 ms and a hit takes 114 ms. Each cache entry shares a request ID with its HTTP summary.](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/pretty.png)
+
+Follow each request ID from the cache log to the HTTP response. The first request fills the cache and the second reads from it. The [Hono example](https://github.com/SakoHovaguimian/Lantern/blob/main/examples/notification-cache.mjs) uses `format: 'pretty'`, `level: 'trace'` and `payloads: true` with sample data and simulated delays.
+
+Run `node examples/notification-cache.mjs` from a [built checkout](#local-development) to see it in your terminal.
 
 ## Everyday calls
 
