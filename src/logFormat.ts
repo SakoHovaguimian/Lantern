@@ -267,8 +267,10 @@ export class LogStyle {
         const labelWidth = Math.min(Math.max(8, this.width - 15), Math.max(11, titleWidth))
         const levelName = textWidth(title) < labelWidth ? title : this.palette.levels[level].title
         const label = this.pad(this.fit(levelName, labelWidth - 1), labelWidth)
-        const heading = `${fields.length ? corner : line} ${label}`
-        const prefix = this.color(this.palette.levels[level].color, heading, { bold: true })
+        // Bold box-drawing glyphs can fall back to a wider font than the vertical guide.
+        const prefix = fields.length && !this.ascii
+            ? this.paint(level, `${corner} `) + this.paint(level, label, { bold: true })
+            : this.paint(level, `${fields.length ? corner : line} ${label}`, { bold: true })
         const width = this.width - labelWidth - 3
         const rows: string[] = []
         const time = timestamp ? `  ${timestamp}` : ''

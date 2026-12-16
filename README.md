@@ -8,10 +8,10 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-Use Node.js 22.12 or later. Install [Lantern 1.2.1](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.1) directly from GitHub.
+Use Node.js 22.12 or later. Install [Lantern 1.2.2](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.2) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.1/lantern-logger-1.2.1.tgz
+npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.2/lantern-logger-1.2.2.tgz
 ```
 
 ## Quick start
