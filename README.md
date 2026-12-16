@@ -1,18 +1,37 @@
 <p align="center">
-    <img src="https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/Assets/Lantern.png" width="168" alt="A golden lantern with a four-pointed star inside its flame">
+    <img src="https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/Assets/Lantern.png" width="96" alt="A golden lantern with a four-pointed star inside its flame">
 </p>
 
 <h1 align="center">Lantern</h1>
 
 Readable terminal logs and structured JSON from the same calls. Print tables, time work, and follow a request through asynchronous services. The core uses Node built-ins and includes TypeScript declarations.
 
-## Install from GitHub
+## Install
 
-Use Node.js 22.12 or later. Install [Lantern 1.2.2](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.2) directly from GitHub.
+Use Node.js 22.12 or later and install [Lantern from npm](https://www.npmjs.com/package/lantern-logger).
+
+```sh
+npm install lantern-logger
+```
+
+<details>
+<summary>Install from GitHub instead</summary>
+
+To pin [Lantern 1.2.2](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.2), install the release archive directly.
 
 ```sh
 npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.2/lantern-logger-1.2.2.tgz
 ```
+
+</details>
+
+## Pretty mode
+
+![Lantern pretty logs for two Hono requests. A cache miss takes 588 ms and a hit takes 114 ms. Each cache entry shares a request ID with its HTTP summary.](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/pretty.png)
+
+Follow each request ID from the cache log to the HTTP response. The first request fills the cache and the second reads from it. The [Hono example](https://github.com/SakoHovaguimian/Lantern/blob/main/examples/notification-cache.mjs) uses `format: 'pretty'`, `level: 'trace'` and `payloads: true` with sample data and simulated delays.
+
+Run `node examples/notification-cache.mjs` from a [built checkout](#local-development) to see it in your terminal.
 
 ## Quick start
 
@@ -91,7 +110,7 @@ Both examples share the request ID with service calls that use the same logger o
 <details>
 <summary>Upgrading from a version before 1.2.0</summary>
 
-Install the archive above, change imports to `lantern-logger` and use `lantern-logs`, `lantern-pino` or `lantern-logs-bench` for the CLI. The default theme is now `lantern`. Update custom OpenTelemetry queries to use the `lantern.*` attribute prefix. Standard HTTP attributes are unchanged.
+Install Lantern using [either method](#install), change imports to `lantern-logger` and use `lantern-logs`, `lantern-pino` or `lantern-logs-bench` for the CLI. The default theme is now `lantern`. Update custom OpenTelemetry queries to use the `lantern.*` attribute prefix. Standard HTTP attributes are unchanged.
 
 If you are coming from 1.1.0 or earlier, use [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
