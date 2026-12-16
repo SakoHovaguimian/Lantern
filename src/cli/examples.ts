@@ -236,7 +236,7 @@ function tables(log: Logger) {
 
 function headings(log: Logger) {
 
-    log.banner('OBELISK', 'Orders API  ·  Development')
+    log.banner('LANTERN', 'Orders API  ·  Development')
     log.space()
     log.title('Deployment')
     log.space()
@@ -363,7 +363,7 @@ export async function preview(options: PrettyLoggerOptions, scene: string, trace
 
         const reads = name === 'context' ? await examples.context(logger, traced) : await examples[name](logger)
         await logger.flush()
-        sections.push({ name: name === 'compare' ? 'Obelisk Logger · Live preview' : name, output, reads: reads || undefined })
+        sections.push({ name: name === 'compare' ? 'Lantern · Live preview' : name, output, reads: reads || undefined })
 
     }
 

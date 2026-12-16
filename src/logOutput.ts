@@ -325,7 +325,7 @@ export class LogOutput {
         // Bypass the failing logger. Arbitrary errors may contain raw payloads or credentials.
         const fallback = () => {
             try {
-                process.stderr.write(`[obelisk-logger] ${message}\n`)
+                process.stderr.write(`[lantern-logger] ${message}\n`)
             } catch {
                 // Even a closed diagnostic stream must not interrupt the application.
             }

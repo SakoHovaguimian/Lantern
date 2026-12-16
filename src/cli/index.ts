@@ -11,9 +11,10 @@ import { liveTasks, preview, sceneNames } from './examples.js'
 import { numberOption, readPreview } from './options.js'
 
 const assets = new Map<string, [string, string]>([
-    ['/', ['index.html', 'text/html']],
-    ['/style.css', ['style.css', 'text/css']],
-    ['/app.js', ['app.js', 'text/javascript']],
+    ['/', ['index.html', 'text/html; charset=utf-8']],
+    ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+    ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+    ['/lantern.png', ['lantern.png', 'image/png']],
 ])
 
 function serve(port: number) {
@@ -63,7 +64,7 @@ function serve(port: number) {
 
             const [file, type] = asset
             const body = await readFile(new URL(file, import.meta.url))
-            response.setHeader('Content-Type', `${type}; charset=utf-8`)
+            response.setHeader('Content-Type', type)
             response.end(body)
 
         } catch (error) {
@@ -75,7 +76,7 @@ function serve(port: number) {
 
     })
 
-    server.listen(port, host, () => console.log(`Obelisk logger playground   ${origin}\n`))
+    server.listen(port, host, () => console.log(`Lantern logger playground   ${origin}\n`))
 
 }
 
@@ -173,10 +174,10 @@ for (const arg of process.argv.slice(2)) {
 
 if (params.has('help')) {
 
-    console.log(`obelisk-logs [--port=4317]
-obelisk-logs --terminal [--scene=all] [--format=pretty] [--layout=hono] [--theme=obelisk] [--width=80]
-obelisk-logs --all [--scene=everyday]
-obelisk-logs --live
+    console.log(`lantern-logs [--port=4317]
+lantern-logs --terminal [--scene=all] [--format=pretty] [--layout=hono] [--theme=lantern] [--width=80]
+lantern-logs --all [--scene=everyday]
+lantern-logs --live
 
 Scenes    ${sceneNames.join(', ')}, all
 Themes    ${logThemeNames.join(', ')}

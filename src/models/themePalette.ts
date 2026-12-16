@@ -1,6 +1,6 @@
 import type { LogLayout } from './logLayout.js'
 import { type LogLevel, logLevels } from './logLevel.js'
-import type { LogColor, LogTheme, LogThemeName } from './logTheme.js'
+import { type LogColor, type LogTheme, type LogThemeName, resolveThemeName } from './logTheme.js'
 
 const asciiIcons: Record<LogLevel, string> = {
     trace: '.',
@@ -102,10 +102,10 @@ export function themePalette(
     layout: LogLayout = 'dense'
 ) {
 
-    const preset = theme.extends ?? 'obelisk'
+    const preset = resolveThemeName(theme.extends)
     let muted = '156;174;198'
     let strong = '239;243;253'
-    let track = layout === 'hono' && preset === 'obelisk' ? '50;65;87' : '68;85;108'
+    let track = layout === 'hono' && preset === 'lantern' ? '50;65;87' : '68;85;108'
 
     if (preset === 'light') {
 

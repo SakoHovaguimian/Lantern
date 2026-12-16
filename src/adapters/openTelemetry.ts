@@ -21,14 +21,14 @@ export function openTelemetryTransport(logger: TelemetryLogger): LogTransport {
                 attributes['http.route'] = request.route
                 attributes['request.id'] = request.request_id
                 attributes['duration.ms'] = request.durationMs
-                attributes['obelisk.request'] = JSON.stringify(request)
+                attributes['lantern.request'] = JSON.stringify(request)
 
             }
 
             for (const [key, value] of Object.entries(details)) {
 
                 if (value !== undefined) {
-                    attributes[`obelisk.${key}`] = typeof value === 'object' ? JSON.stringify(value) : value
+                    attributes[`lantern.${key}`] = typeof value === 'object' ? JSON.stringify(value) : value
                 }
 
             }

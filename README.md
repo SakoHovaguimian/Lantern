@@ -1,23 +1,27 @@
-# Obelisk Logger
+<p align="center">
+    <img src="https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/Assets/Lantern.png" width="168" alt="A golden lantern with a four-pointed star inside its flame">
+</p>
+
+<h1 align="center">Lantern</h1>
 
 Readable terminal logs and structured JSON from the same calls. Print tables, time work, and follow a request through asynchronous services. The core uses Node built-ins and includes TypeScript declarations.
 
 ## Install from GitHub
 
-Use Node.js 22.12 or later. Install [Obelisk Logger 1.1.3](https://github.com/SakoHovaguimian/obelisk-logger/releases/tag/1.1.3) directly from GitHub.
+Use Node.js 22.12 or later. Install [Lantern 1.2.0](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.0) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/obelisk-logger/releases/download/1.1.3/obelisk-logger-1.1.3.tgz
+npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.0/lantern-logger-1.2.0.tgz
 ```
 
-**New in 1.1.3** — [update an active request scope](#update-the-active-context) directly from a Node logger. The [media upload walkthrough](#follow-a-media-upload) shows how to start a trace in the controller, read it in the service and repository, then remove it before the response.
+**Upgrading to Lantern 1.2.0** — Install the archive above, change imports to `lantern-logger` and use `lantern-logs`, `lantern-pino` or `lantern-logs-bench` for the CLI. The default theme is now `lantern`. Update custom OpenTelemetry queries to use the `lantern.*` attribute prefix. Standard HTTP attributes are unchanged.
 
-Upgrading from 1.1.0 or earlier requires [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
+If you are coming from 1.1.0 or earlier, use [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
-Run `npx obelisk-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
+Run `npx lantern-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
 
 ```ts
-import { log } from 'obelisk-logger'
+import { log } from 'lantern-logger'
 
 log.info('Order saved', { order_id: 42, item_count: 3 })
 log.warn('Retrying', { attempt: 2, max_attempts: 3 })
@@ -27,37 +31,37 @@ log.table([
 ])
 ```
 
-![Obelisk compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/everyday.png)
+![Lantern compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/everyday.png)
 
 [Choosing context](#choosing-context) · [Media upload walkthrough](#follow-a-media-upload) · [Configuration](#configuration) · [Environment variables](#environment-variables) · [Destinations and adapters](#destinations-and-adapters)
 
 ## Explore the output
 
-Run `npx obelisk-logs` after installing the package and open [the local playground](http://127.0.0.1:4317). Use `--port=4318` if the port is busy. The page renders [sample calls](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/cli/examples.ts) with the actual logger. Select a scene, adjust the controls, then copy the configuration or output. The URL retains those settings. Use sample values only.
+Run `npx lantern-logs` after installing the package and open [the local playground](http://127.0.0.1:4317). Use `--port=4318` if the port is busy. The page renders [sample calls](https://github.com/SakoHovaguimian/Lantern/blob/main/src/cli/examples.ts) with the actual logger. Select a scene, adjust the controls, then copy the configuration or output. The URL retains those settings. Use sample values only.
 
 | Try it | Command |
 | --- | --- |
-| Compare five calls with the original Hono Template | `npx obelisk-logs --terminal --scene=compare --format=pretty --layout=hono` |
-| Compare both layouts with the same HTTP traffic | `npx obelisk-logs --terminal --scene=requests --format=pretty --layout=hono --layout=dense` |
-| Follow a media upload through the controller, service and repository | `npx obelisk-logs --terminal --scene=context --format=json` |
-| Compare the upload with and without a trace ID | `npx obelisk-logs --terminal --scene=context --traced=true --traced=false` |
-| Look up two uploads that finish out of order | `npx obelisk-logs --terminal --scene=registry --format=json` |
-| Print the catalog | `npx obelisk-logs --terminal --level=trace` |
-| Compare six themes and four formats for each example | `npx obelisk-logs --all --scene=all --level=trace` |
-| Cross two widths with both icon settings | `npx obelisk-logs --terminal --scene=everyday --width=42 --width=80 --icons=true --icons=false` |
-| Stack wide tables on a narrow terminal | `npx obelisk-logs --terminal --scene=tables --width=36` |
-| Inspect a nested cause and sample source | `npx obelisk-logs --terminal --scene=errors --format=pretty --codeFrame=true` |
-| See live progress and a spinner | `npx obelisk-logs --live` |
-| Pipe machine-readable examples to another tool | `npx obelisk-logs --terminal --format=json` |
-| Measure rendering without terminal writes | `npx obelisk-logs-bench` |
+| Compare five calls with the original Hono Template | `npx lantern-logs --terminal --scene=compare --format=pretty --layout=hono` |
+| Compare both layouts with the same HTTP traffic | `npx lantern-logs --terminal --scene=requests --format=pretty --layout=hono --layout=dense` |
+| Follow a media upload through the controller, service and repository | `npx lantern-logs --terminal --scene=context --format=json` |
+| Compare the upload with and without a trace ID | `npx lantern-logs --terminal --scene=context --traced=true --traced=false` |
+| Look up two uploads that finish out of order | `npx lantern-logs --terminal --scene=registry --format=json` |
+| Print the catalog | `npx lantern-logs --terminal --level=trace` |
+| Compare six themes and four formats for each example | `npx lantern-logs --all --scene=all --level=trace` |
+| Cross two widths with both icon settings | `npx lantern-logs --terminal --scene=everyday --width=42 --width=80 --icons=true --icons=false` |
+| Stack wide tables on a narrow terminal | `npx lantern-logs --terminal --scene=tables --width=36` |
+| Inspect a nested cause and sample source | `npx lantern-logs --terminal --scene=errors --format=pretty --codeFrame=true` |
+| See live progress and a spinner | `npx lantern-logs --live` |
+| Pipe machine-readable examples to another tool | `npx lantern-logs --terminal --format=json` |
+| Measure rendering without terminal writes | `npx lantern-logs-bench` |
 
 Scenes are `everyday`, `compare`, `levels`, `requests`, `context`, `registry`, `errors`, `tables`, `headings`, `data`, `tasks` and `all`. Repeat any preview flag to print every combination of its values with the other repeated flags. The `--all` switch selects every built-in theme and format. Combination labels go to stderr. The page exposes the visual settings, including individual badge colors, icons, labels, latency thresholds, width, filters and data limits. Pass its query parameters as `--name=value` flags. For example, try `--timestamps=false --icons=false --barWidth=0 --warnMs=250 --success.label=DONE`. Runtime callbacks and destinations stay in code.
 
 ## Everyday calls
 
-Both `import { log } from 'obelisk-logger'` and `const { log } = require('obelisk-logger')` work. Use `createLogger` to configure output and `child` to add context.
+Both `import { log } from 'lantern-logger'` and `const { log } = require('lantern-logger')` work. Use `createLogger` to configure output and `child` to add context.
 
-![Original compact output and current output for the same messages and rows](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/compare.png)
+![Original compact output and current output for the same messages and rows](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/compare.png)
 
 The playground opens in **Pretty** with the **Hono Template** layout. Open [Compare](http://127.0.0.1:4317/?scene=compare&format=pretty&layout=hono&width=80) to switch between the live renderer and the December 14 Hono formatter's output with the same sample fields. “Exact match” means the sample output including spaces and color codes is identical. The reference uses 80 columns, the original colors and icons, and a fixed clock.
 
@@ -71,7 +75,7 @@ The playground opens in **Pretty** with the **Hono Template** layout. Open [Comp
 Hono Template uses indexed Node tables for simple data that fits the terminal. Titles, selected columns, nested rows and narrow widths use the adaptive table renderer. Plain and JSON output ignore `layout`. HTTP payloads still require `payloads: true`.
 
 ```ts
-import { createLogger } from 'obelisk-logger'
+import { createLogger } from 'lantern-logger'
 
 const appLogger = createLogger({ level: 'info' })
 const orders = appLogger.child({ service: 'Orders' })
@@ -94,7 +98,7 @@ Pass an Error object as a separate argument to keep its code, metadata, cause, a
 | [`registerChild(ids, options?)`, `getChild(field, id)`, `removeChild(field, id)`](#look-up-a-child-by-id) | Find an operation by any registered ID from services sharing a Node logger. Set `ttlMs` or `signal` for automatic cleanup. |
 | [`withRegisteredChild(ids, run)`](#automatic-cleanup) | Register a child for the callback and release its IDs on success or failure. Returns a promise for the callback result. |
 | `sampleRate`, `collapseRepeats` | A rate from 0 to 1 samples below warn. Repeat collapsing summarizes consecutive matching events on the next different event or flush. Fatal events always print if enabled. |
-| `request(record)` | Uses [RequestLog](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/requestLog.ts). The badge reflects HTTP status. The bar reflects elapsed time. |
+| `request(record)` | Uses [RequestLog](https://github.com/SakoHovaguimian/Lantern/blob/main/src/models/requestLog.ts). The badge reflects HTTP status. The bar reflects elapsed time. |
 | `flush()` | Await pending writes, repeat summaries and transport flush hooks before explicit shutdown. |
 
 ## Choosing context
@@ -116,7 +120,7 @@ For a controller that awaits a service and repository, share one request scope. 
 Extend `LoggerService` to share a root logger while keeping one child per service. The child is created on first use. The protected `this.logger` has the full API.
 
 ```ts
-import { LoggerService, log } from 'obelisk-logger'
+import { LoggerService, log } from 'lantern-logger'
 
 class Orders extends LoggerService {
     readonly serviceName = 'Orders'
@@ -136,7 +140,7 @@ Manual `log.request()` calls require a string `request_id` and accept an optiona
 Supply a trace ID as a context field. Use `child({ trace_id })` in Node or the browser. In Node, use `withContext({ trace_id }, run)` to start a scope or `setContextValue('trace_id', trace_id)` inside one. JSON events carry the ID in `context.trace_id`. The `trace()` method writes a message at trace severity.
 
 ```ts
-import { log } from 'obelisk-logger'
+import { log } from 'lantern-logger'
 
 const storage = log.child({ service: 'Storage' })
 
@@ -183,7 +187,7 @@ This runnable Node example uses a map for the database. The request starts with 
 
 ```js
 import { randomUUID } from 'node:crypto'
-import { createLogger } from 'obelisk-logger'
+import { createLogger } from 'lantern-logger'
 
 const appLogger = createLogger({ format: 'json', timestamps: false })
 const controller = appLogger.child({ service: 'MediaController' })
@@ -253,7 +257,7 @@ A separate callback that only knows the media ID can use [child lookup](#look-up
 Use `registerChild` when an independent callback knows an ID and needs the other fields. Each supplied field is a separate way to find the same child. Ordinary `child` and `withContext` calls never register anything.
 
 ```ts
-import { createLogger } from 'obelisk-logger'
+import { createLogger } from 'lantern-logger'
 
 const appLogger = createLogger({ format: 'json' })
 const storage = appLogger.child({ service: 'Storage' })
@@ -313,10 +317,10 @@ Registrations belong to one logger root in one process. Across workers, replicas
 
 ## Printing and timing
 
-![Banner, title, section, aligned fields, numbered list, box and divider](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/headings.png)
+![Banner, title, section, aligned fields, numbered list, box and divider](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/headings.png)
 
 ```ts
-log.banner('OBELISK', 'Orders API  ·  Development')
+log.banner('LANTERN', 'Orders API  ·  Development')
 log.title('Deployment')
 log.section('Services')
 log.keyValue({ PostgreSQL: 'Ready', Valkey: 'Connected' })
@@ -360,17 +364,17 @@ try {
 }
 ```
 
-[See all table layouts](https://raw.githubusercontent.com/SakoHovaguimian/obelisk-logger/main/docs/tables.png) or open the [tables scene](http://127.0.0.1:4317/?scene=tables).
+[See all table layouts](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/tables.png) or open the [tables scene](http://127.0.0.1:4317/?scene=tables).
 
 ## Configuration
 
-Pass [options](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/prettyLoggerOptions.ts) to `createLogger`. The core checks the terminal, `NO_COLOR` and `FORCE_COLOR` for styling. See the [environment reference](#environment-variables) for the full mapping from Obelisk settings to options.
+Pass [options](https://github.com/SakoHovaguimian/Lantern/blob/main/src/models/prettyLoggerOptions.ts) to `createLogger`. The core checks the terminal, `NO_COLOR` and `FORCE_COLOR` for styling. See the [environment reference](#environment-variables) for the full mapping from Lantern settings to options.
 
 ```ts
-import { createLogger, defineTheme } from 'obelisk-logger'
+import { createLogger, defineTheme } from 'lantern-logger'
 
 const theme = defineTheme({
-    extends: 'obelisk',
+    extends: 'lantern',
     levels: {
         success: {
             icon: '✓',
@@ -402,7 +406,7 @@ const logger = createLogger({
 
 - `icons`, `ascii`, `width` and `live` control display. Set `latency.width` to zero for elapsed time alone. Units are `ms`, `s` and `auto`. Only the bar saturates at `maxMs`.
 - `timestamps` defaults to UTC time in text and ISO timestamps in JSON. Set `clock` to a function returning a Date to reproduce output.
-- [Value options](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logValueOptions.ts) default to 6 nested levels, 30 array entries, 50 fields, 1,024 characters per string and 5 stack locations. The sanitizer bounds total work, masks common credentials and handles cycles, dates, bigint, maps, sets and binary buffers. A bare redaction key matches at any depth. Paths and wildcards are relative to each argument, including each HTTP payload.
+- [Value options](https://github.com/SakoHovaguimian/Lantern/blob/main/src/models/logValueOptions.ts) default to 6 nested levels, 30 array entries, 50 fields, 1,024 characters per string and 5 stack locations. The sanitizer bounds total work, masks common credentials and handles cycles, dates, bigint, maps, sets and binary buffers. A bare redaction key matches at any depth. Paths and wildcards are relative to each argument, including each HTTP payload.
 - `values.excludeFrames` adds stack location filters. Opt into `values.codeFrame` in local development for a short excerpt from project JS or TS files under `src/`. Use source maps with `tsx` or Node's `--enable-source-maps`. Terminals with file-link support can open the reported file, line and column.
 - Free text, path segments, stack frames and source code may contain sensitive data. Review fields before logging. The Hono adapter only uses validated JSON, query data and response objects supplied via `ContextLogResponseKey` when enabled. It never consumes request or response streams for logging.
 
@@ -424,7 +428,7 @@ LOG_NAME=
 LOG_SAMPLE_RATE=1
 LOG_COLLAPSE_REPEATS=false
 
-LOG_THEME=obelisk
+LOG_THEME=lantern
 LOG_TIMESTAMPS=true
 LOG_COLORS=auto
 LOG_ICONS=auto
@@ -471,7 +475,7 @@ For `LOG_COLORS`, `LOG_ICONS` and `LOG_ASCII`, choose `auto`, `true` or `false`.
 
 | Variable | Recommended | Option | Behavior |
 | --- | --- | --- | --- |
-| `LOG_THEME` | `obelisk` | `theme` | Choose `obelisk`, `minimal`, `monochrome`, `light`, `highContrast` or `ascii`. |
+| `LOG_THEME` | `lantern` | `theme` | Choose `lantern`, `minimal`, `monochrome`, `light`, `highContrast` or `ascii`. |
 | `LOG_TIMESTAMPS` | `true` | `timestamps` | Show UTC time in text and ISO timestamps in JSON. |
 | `LOG_COLORS` | `auto` | `colors` | Detect color support per stream. Plain and JSON output always omit color. |
 | `LOG_ICONS` | `auto` | `icons` | Follow the theme. The minimal theme hides icons by default. |
@@ -522,19 +526,19 @@ Node and browser loggers reject unknown top-level options, invalid levels and in
 In Node, a malformed HTTP record is skipped and reported. For example, omitting the required request ID produces this diagnostic on stderr.
 
 ```text
-[obelisk-logger] request() requires a string request_id
+[lantern-logger] request() requires a string request_id
 ```
 
 Set `onError` to receive the original error for invalid records, rendering failures and failed writes or transport flushes. Use a separate destination for these errors. When the callback is missing, throws or rejects, the logger writes a short diagnostic to stderr without the raw payload or exception text. Later events still run. Level filters and sampling apply before the record is built.
 
 ## Destinations and adapters
 
-Warnings and higher severities go to stderr. Other events go to stdout. Supply `write(text, stream)` to redirect formatted output. Each [transport](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logTransport.ts) receives a sanitized [event](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/models/logEvent.ts) separately.
+Warnings and higher severities go to stderr. Other events go to stdout. Supply `write(text, stream)` to redirect formatted output. Each [transport](https://github.com/SakoHovaguimian/Lantern/blob/main/src/models/logTransport.ts) receives a sanitized [event](https://github.com/SakoHovaguimian/Lantern/blob/main/src/models/logEvent.ts) separately.
 
 ```ts
-import { createLogger } from 'obelisk-logger'
-import { fileTransport } from 'obelisk-logger/file'
-import { openTelemetryTransport } from 'obelisk-logger/openTelemetry'
+import { createLogger } from 'lantern-logger'
+import { fileTransport } from 'lantern-logger/file'
+import { openTelemetryTransport } from 'lantern-logger/openTelemetry'
 
 const logger = createLogger({
     format: 'json',
@@ -553,11 +557,11 @@ The optional file destination writes newline-delimited JSON. Use a dedicated pat
 
 | Integration | Usage |
 | --- | --- |
-| [Hono](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/adapters/hono.ts) | `app.use('*', honoLogger(logger))`. Install `hono` and import `honoLogger` from `obelisk-logger/hono`. |
-| [Express and Fastify](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/adapters/http.ts) | `app.use(expressLogger(logger))` or `app.addHook('onRequest', fastifyLogger(logger))`. Import from `obelisk-logger/http`. Completion uses the response status. Early disconnects use 499. |
-| [Fetch, Bun and Next.js Node routes](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/adapters/http.ts) | Import from `obelisk-logger/http` and wrap a handler using `withRequestLogger(logger, handler)`. The wrapper preserves the response and rethrows failures. |
-| [Browser](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/adapters/browser.ts) | Import `browserLog` or `createBrowserLogger` from `obelisk-logger/browser`. It uses native expandable objects, CSS badges, groups, tables and JSON. |
-| [Pino](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/src/adapters/pino.ts) | `node server.js \| npx obelisk-pino --pretty` or import `createPinoPrinter` from `obelisk-logger/pino` and call `.print(line)`. The CLI also accepts plain lines. Piped error stacks never trigger local source reads. |
+| [Hono](https://github.com/SakoHovaguimian/Lantern/blob/main/src/adapters/hono.ts) | `app.use('*', honoLogger(logger))`. Install `hono` and import `honoLogger` from `lantern-logger/hono`. |
+| [Express and Fastify](https://github.com/SakoHovaguimian/Lantern/blob/main/src/adapters/http.ts) | `app.use(expressLogger(logger))` or `app.addHook('onRequest', fastifyLogger(logger))`. Import from `lantern-logger/http`. Completion uses the response status. Early disconnects use 499. |
+| [Fetch, Bun and Next.js Node routes](https://github.com/SakoHovaguimian/Lantern/blob/main/src/adapters/http.ts) | Import from `lantern-logger/http` and wrap a handler using `withRequestLogger(logger, handler)`. The wrapper preserves the response and rethrows failures. |
+| [Browser](https://github.com/SakoHovaguimian/Lantern/blob/main/src/adapters/browser.ts) | Import `browserLog` or `createBrowserLogger` from `lantern-logger/browser`. It uses native expandable objects, CSS badges, groups, tables and JSON. |
+| [Pino](https://github.com/SakoHovaguimian/Lantern/blob/main/src/adapters/pino.ts) | `node server.js \| npx lantern-pino --pretty` or import `createPinoPrinter` from `lantern-logger/pino` and call `.print(line)`. The CLI also accepts plain lines. Piped error stacks never trigger local source reads. |
 
 ## Local development
 
@@ -565,4 +569,4 @@ Run `npm ci`, `npm run check` and `npm run build` in the repository. Start the b
 
 ## License
 
-[MIT](https://github.com/SakoHovaguimian/obelisk-logger/blob/main/LICENSE)
+[MIT](https://github.com/SakoHovaguimian/Lantern/blob/main/LICENSE)

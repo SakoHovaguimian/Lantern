@@ -1,9 +1,15 @@
 import type { LogLevel } from './logLevel.js'
 
-export const logThemeNames = ['obelisk', 'minimal', 'monochrome', 'light', 'highContrast', 'ascii'] as const
+export const logThemeNames = ['lantern', 'minimal', 'monochrome', 'light', 'highContrast', 'ascii'] as const
 
-export type LogThemeName = typeof logThemeNames[number]
+// Accept existing presets without listing a duplicate theme in the playground.
+export const legacyThemeName = 'obelisk'
+export type LogThemeName = typeof logThemeNames[number] | typeof legacyThemeName
 export type LogColor = `#${string}`
+
+export function resolveThemeName(name: LogThemeName = 'lantern') {
+    return name === legacyThemeName ? 'lantern' : name
+}
 
 export interface LogTheme {
     extends?: LogThemeName

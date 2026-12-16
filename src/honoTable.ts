@@ -46,7 +46,7 @@ export function honoTable(style: LogStyle, data: unknown): string | undefined {
     })
 
     // Node's fixed green/yellow palette is for the original dark background.
-    const printer = new Console({ stdout, colorMode: style.colors && style.theme === 'obelisk' })
+    const printer = new Console({ stdout, colorMode: style.colors && style.theme === 'lantern' })
     printer.table(data)
     stdout.end()
 

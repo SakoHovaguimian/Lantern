@@ -258,7 +258,7 @@ function render({ sections, options, palette: defaults }) {
         showNotice('No matching logs. Lower the minimum level or increase the sample percentage.')
     }
 
-    code.textContent = `import { createLogger } from 'obelisk-logger'\n\nconst log = createLogger(${JSON.stringify(options, null, 4)})`
+    code.textContent = `import { createLogger } from 'lantern-logger'\n\nconst log = createLogger(${JSON.stringify(options, null, 4)})`
     document.querySelector('#layout').hidden = !options.layout
     document.querySelector('#compactHint').hidden = options.format !== 'compact' || options.layout !== 'hono'
     const layout = options.layout === 'hono' ? 'Hono Template' : 'Dense'

@@ -12,6 +12,7 @@ import {
 } from '../index.js'
 import { logLevels } from '../models/logLevel.js'
 import { resolveLayout } from '../models/logLayout.js'
+import { legacyThemeName, resolveThemeName } from '../models/logTheme.js'
 
 import { sceneNames } from './examples.js'
 
@@ -98,7 +99,8 @@ function configureTheme(theme: LogThemeName, params: URLSearchParams) {
 
 export function readPreview(params: URLSearchParams) {
 
-    const theme = choice(params.get('theme'), logThemeNames, 'obelisk')
+    const preset = choice<LogThemeName>(params.get('theme'), [...logThemeNames, legacyThemeName], 'lantern')
+    const theme = resolveThemeName(preset)
     const scene = choice(params.get('scene'), [...sceneNames, 'all'], 'everyday')
     const colors = params.has('colors') ? params.get('colors') === 'true' : undefined
     const samplePercent = numberOption(params.get('samplePercent'), 100, 0, 100)

@@ -1,15 +1,15 @@
 {
-    "name": "obelisk-logger",
-    "version": "1.1.3",
+    "name": "lantern-logger",
+    "version": "1.2.0",
     "description": "Readable terminal logs, HTTP tracing, structured JSON, tables and live tasks with an interactive playground.",
     "type": "module",
     "license": "MIT",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/SakoHovaguimian/obelisk-logger.git"
+        "url": "git+https://github.com/SakoHovaguimian/Lantern.git"
     },
-    "homepage": "https://github.com/SakoHovaguimian/obelisk-logger#readme",
-    "bugs": { "url": "https://github.com/SakoHovaguimian/obelisk-logger/issues" },
+    "homepage": "https://github.com/SakoHovaguimian/Lantern#readme",
+    "bugs": { "url": "https://github.com/SakoHovaguimian/Lantern/issues" },
     "author": "Sako Hovaguimian",
     "keywords": ["logging", "logger", "cli", "table", "pretty-print", "hono", "pino", "typescript"],
     "engines": { "node": ">=22.12.0" },
@@ -26,9 +26,9 @@
         "./package.json": "./package.json"
     },
     "bin": {
-        "obelisk-logs": "dist/cli/index.js",
-        "obelisk-pino": "dist/cli/pino.js",
-        "obelisk-logs-bench": "dist/cli/benchmark.js"
+        "lantern-logs": "dist/cli/index.js",
+        "lantern-pino": "dist/cli/pino.js",
+        "lantern-logs-bench": "dist/cli/benchmark.js"
     },
     "files": ["dist"],
     "publishConfig": { "access": "public" },

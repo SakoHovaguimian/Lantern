@@ -3,7 +3,7 @@ import type { LogColorOptions } from './models/logColorOptions.js'
 import type { LogLayout } from './models/logLayout.js'
 import type { LogLevel } from './models/logLevel.js'
 import type { LogStyleOptions } from './models/logStyleOptions.js'
-import type { LogTheme, LogThemeName } from './models/logTheme.js'
+import { type LogTheme, type LogThemeName, resolveThemeName } from './models/logTheme.js'
 import { themePalette } from './models/themePalette.js'
 import { textWidth, wrapText } from './textWidth.js'
 
@@ -80,7 +80,7 @@ export class LogStyle {
         this.icons = options.icons ?? theme.extends !== 'minimal'
         this.colors = options.colors ?? useColor
         this.layout = options.layout ?? 'dense'
-        this.theme = theme.extends ?? 'obelisk'
+        this.theme = resolveThemeName(theme.extends)
         this.palette = themePalette(theme, this.ascii, this.layout)
         this.timings = options.latency ?? {}
 
