@@ -83,10 +83,13 @@ export function honoLogger(rootLogger: PrettyLogger) {
         const status = context.res.status
         const durationMs = Math.round(performance.now() - startedAt)
 
-        context.res.headers.set("x-request-id", request_id)
+        // Native redirects and fetch responses can have immutable headers. Let Hono update them.
+        if (context.res.headers.get("x-request-id") !== request_id) {
+            context.header("x-request-id", request_id)
+        }
 
         if (status >= 400 && !context.res.headers.has("x-error-id")) {
-            context.res.headers.set("x-error-id", error_id)
+            context.header("x-error-id", error_id)
         }
 
         // Use already validated JSON only. Reading raw bodies here would consume streams.

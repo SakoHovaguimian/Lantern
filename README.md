@@ -8,30 +8,94 @@ Readable terminal logs and structured JSON from the same calls. Print tables, ti
 
 ## Install from GitHub
 
-Use Node.js 22.12 or later. Install [Lantern 1.2.0](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.0) directly from GitHub.
+Use Node.js 22.12 or later. Install [Lantern 1.2.1](https://github.com/SakoHovaguimian/Lantern/releases/tag/1.2.1) directly from GitHub.
 
 ```sh
-npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.0/lantern-logger-1.2.0.tgz
+npm install https://github.com/SakoHovaguimian/Lantern/releases/download/1.2.1/lantern-logger-1.2.1.tgz
 ```
 
-**Upgrading to Lantern 1.2.0** — Install the archive above, change imports to `lantern-logger` and use `lantern-logs`, `lantern-pino` or `lantern-logs-bench` for the CLI. The default theme is now `lantern`. Update custom OpenTelemetry queries to use the `lantern.*` attribute prefix. Standard HTTP attributes are unchanged.
+## Quick start
+
+Create one shared server logger in `src/lib/logger.ts`, then pick [Hono](#hono) or [Next.js](#nextjs-app-router). This setup shows detailed logs locally and writes one JSON event per line in production.
+
+```ts
+import { createLogger } from 'lantern-logger'
+
+const production = process.env.NODE_ENV === 'production'
+
+export const logger = createLogger({
+    format: production ? 'json' : 'pretty',
+    level: production ? 'info' : 'debug',
+})
+```
+
+### Hono
+
+In `src/index.ts`, register the middleware before your routes. If you already have a Hono app, reuse it. The middleware adds a request ID to logs and response headers, then logs the matched route, status and duration.
+
+```ts
+import { Hono } from 'hono'
+import { honoLogger } from 'lantern-logger/hono'
+import { logger } from './lib/logger.js'
+
+const app = new Hono()
+app.use('*', honoLogger(logger))
+
+app.get('/users', c => {
+    logger.info('Fetching users')
+    const users = [
+        { id: 1, role: 'admin' },
+        { id: 2, role: 'member' },
+    ]
+
+    if (logger.isEnabled('debug')) {
+        logger.table(users, { title: 'Users' })
+    }
+    logger.success('Fetched users', { count: users.length })
+    return c.json(users)
+})
+
+export default app
+```
+
+### Next.js App Router
+
+Wrap each Node.js Route Handler you want to log. Save this example as `src/app/api/users/route.ts`. It assumes `@/` points to `src/`.
+
+```ts
+import { withRequestLogger } from 'lantern-logger/http'
+import { logger } from '@/lib/logger'
+
+export const GET = withRequestLogger(logger, (request: Request) => {
+    logger.info('Fetching users')
+    const role = new URL(request.url).searchParams.get('role')
+    const users = [
+        { id: 1, role: 'admin' },
+        { id: 2, role: 'member' },
+    ].filter(user => !role || user.role === role)
+
+    if (logger.isEnabled('debug')) {
+        logger.table(users, { title: 'Matching users', columns: ['id', 'role'] })
+    }
+    logger.summary({ matched: users.length, filtered: Boolean(role) })
+    return Response.json({ users })
+})
+```
+
+Try `GET /api/users?role=member`. The wrapper records the status Next.js signals for `redirect()`, `permanentRedirect()` and `notFound()`, then rethrows so Next.js completes the response. In Client Components, import `browserLog` from `lantern-logger/browser`.
+
+Both examples share the request ID with service calls that use the same logger or its children. Tables log at info level, so the debug guard keeps the sample rows out of production logs with this configuration. When using real data, pass only fields you intend to log. The `columns` option controls display.
+
+![Lantern compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/everyday.png)
+
+<details>
+<summary>Upgrading from a version before 1.2.0</summary>
+
+Install the archive above, change imports to `lantern-logger` and use `lantern-logs`, `lantern-pino` or `lantern-logs-bench` for the CLI. The default theme is now `lantern`. Update custom OpenTelemetry queries to use the `lantern.*` attribute prefix. Standard HTTP attributes are unchanged.
 
 If you are coming from 1.1.0 or earlier, use [snake_case request IDs](#request-and-trace-ids). Configure display with `format` and `icons`. Put `trace_id` in context. Unknown top-level logger options now throw at construction. See [Logging failures](#logging-failures) for runtime diagnostics.
 
-Run `npx lantern-logs` to open the [local playground](http://127.0.0.1:4317). Choose **Compare** to switch between the original Hono Template output and the live renderer.
-
-```ts
-import { log } from 'lantern-logger'
-
-log.info('Order saved', { order_id: 42, item_count: 3 })
-log.warn('Retrying', { attempt: 2, max_attempts: 3 })
-log.table([
-    { order_id: 42, status: 'new' },
-    { order_id: 43, status: 'sent' },
-])
-```
-
-![Lantern compact messages, status badges, latency bars and a service table](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/everyday.png)
+</details>
 
 [Choosing context](#choosing-context) · [Media upload walkthrough](#follow-a-media-upload) · [Configuration](#configuration) · [Environment variables](#environment-variables) · [Destinations and adapters](#destinations-and-adapters)
 
@@ -60,6 +124,17 @@ Scenes are `everyday`, `compare`, `levels`, `requests`, `context`, `registry`, `
 ## Everyday calls
 
 Both `import { log } from 'lantern-logger'` and `const { log } = require('lantern-logger')` work. Use `createLogger` to configure output and `child` to add context.
+
+```ts
+import { log } from 'lantern-logger'
+
+log.info('Order saved', { order_id: 42, item_count: 3 })
+log.warn('Retrying', { attempt: 2, max_attempts: 3 })
+log.table([
+    { order_id: 42, status: 'new' },
+    { order_id: 43, status: 'sent' },
+])
+```
 
 ![Original compact output and current output for the same messages and rows](https://raw.githubusercontent.com/SakoHovaguimian/Lantern/main/docs/compare.png)
 

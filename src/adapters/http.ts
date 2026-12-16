@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import type { PrettyLogger } from '../prettyLogger.js'
+import { nextNavigationStatus } from './nextNavigationStatus.js'
 
 // **************************************
 // MARK: - OBSERVE RESPONSE
@@ -124,11 +125,13 @@ export function withRequestLogger<T extends Request, A extends unknown[], R exte
 
         } catch (error) {
 
+            const status = nextNavigationStatus(error, request)
+
             logger.request({
                 ...details,
-                status: 500,
+                status: status ?? 500,
                 durationMs: Math.round(performance.now() - startedAt),
-                error,
+                error: status === undefined ? error : undefined,
             })
 
             throw error
